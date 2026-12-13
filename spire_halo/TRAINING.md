@@ -2,6 +2,12 @@
 
 Run from the checkout root. The competition CLI uses Halo's DistributedSFTTrainer on one device. The custom loss replaces the first reply token with the teacher distribution when every legal action has a unique single-token reply. Remaining turn tokens use hard labels. Incompatible rows fall back to hard labels and are counted. The denominator includes all weighted terms in the optimizer window. A run with no usable soft targets fails in KL mode.
 
+## GPT-OSS compact actions
+
+For `openai/gpt-oss-20b` use the tokenizer and model from revision `6cee5e81ee83917806bbde320786a8fb61efebee`. Pass the snapshot directory as `--model` with `--constrain-legal-actions` for compact decisions. The KL and CE target builders and constrained HF policy all put the Harmony final channel in the prompt so the first reply token is the action. Free generation leaves the channel open. Direct callers use `encode_prompts(tokenizer, messages_batch, action_reply=True)`.
+
+The template digest gates the extra prefix. For this template and its added message marker (ID 200008), the policy reuses up to 256 marker and numeric reply encodings across turns, keyed by tokenizer instance. Multiple tokens remain multiple tokens and take the normal constrained generation path. Check those boundaries on CPU with `python3 -m pytest -q spire_halo/tests/test_gpt_oss_boundary.py`. This check covers tokenization only. A Halo adapter round trip and model evaluation are separate checks.
+
 ## Verify the environment
 
 Use the repository's Halo 1.3.1 image for the GPU architecture, with this checkout at /workspace. The Modal application mounts spire_halo over the packaged Halo installation. Check the real adapter save and reload with the following command in the training image.

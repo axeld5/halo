@@ -23,6 +23,11 @@ GEMMA_REVISION = "4adf15748de9e1a0097b6274cee9c15836c41c37"
 _INKLING_TEMPLATE_SHA = "53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc"
 _INKLING_TEXT = "<|message_model|><|content_text|>"
 
+# openai/gpt-oss-20b 6cee5e81 leaves the channel undecided at generation time.
+_GPT_OSS_TEMPLATE_SHA = "a4c9919cbbd4acdd51ccffe22da049264b1b73e59055fa58811a99efbd7c8146"
+_HARMONY_MESSAGE = "<|message|>"
+
+
 # Each tokenizer's emitted BOS id (or None), probed once per tokenizer instance.
 _emitted_bos_ids: weakref.WeakKeyDictionary[Any, int | None] = weakref.WeakKeyDictionary()
 
@@ -82,8 +87,16 @@ def find_emitted_bos_id(tokenizer: Any) -> int | None:
     return emitted
 
 
+def _template_digest(template: Any) -> str | None:
+    return hashlib.sha256(template.encode()).hexdigest() if isinstance(template, str) else None
+
+
 def encode_prompts(
-    tokenizer: Any, messages_batch: Sequence[Messages], chat_template_kwargs: Mapping[str, Any] | None = None
+    tokenizer: Any,
+    messages_batch: Sequence[Messages],
+    chat_template_kwargs: Mapping[str, Any] | None = None,
+    *,
+    action_reply: bool = False,
 ) -> list[EncodedPrompt]:
     """Render each prompt with the generation prompt and tokenize them all in one call, as the model reads them."""
     if not messages_batch:
@@ -94,10 +107,17 @@ def encode_prompts(
         for messages in messages_batch
     ]
     template = kwargs.get("chat_template", getattr(tokenizer, "chat_template", None))
-    if isinstance(template, str) and hashlib.sha256(template.encode()).hexdigest() == _INKLING_TEMPLATE_SHA:
+    digest = _template_digest(template)
+    if digest == _INKLING_TEMPLATE_SHA:
         for i, messages in enumerate(messages_batch):
             if messages and messages[-1]["role"] == "user" and not texts[i].endswith(_INKLING_TEXT):
                 texts[i] += _INKLING_TEXT
+    elif action_reply and digest == _GPT_OSS_TEMPLATE_SHA:
+        for i, messages in enumerate(messages_batch):
+            if messages and messages[-1]["role"] == "user":
+                if not texts[i].endswith("<|start|>assistant"):
+                    raise ValueError("Unexpected GPT-OSS generation prompt before the final channel")
+                texts[i] += "<|channel|>final" + _HARMONY_MESSAGE
     bos = find_emitted_bos_id(tokenizer)
     encoded = []
     for text, ids in zip(texts, tokenizer(texts, add_special_tokens=False)["input_ids"], strict=True):
@@ -109,10 +129,14 @@ def encode_prompts(
 
 
 def encode_prompt(
-    tokenizer: Any, messages: Messages, chat_template_kwargs: Mapping[str, Any] | None = None
+    tokenizer: Any,
+    messages: Messages,
+    chat_template_kwargs: Mapping[str, Any] | None = None,
+    *,
+    action_reply: bool = False,
 ) -> EncodedPrompt:
     """`encode_prompts` of the one prompt."""
-    return encode_prompts(tokenizer, [messages], chat_template_kwargs)[0]
+    return encode_prompts(tokenizer, [messages], chat_template_kwargs, action_reply=action_reply)[0]
 
 
 def _split_continuation(full_ids: Sequence[int], prefix_ids: Sequence[int]) -> list[int] | None:
@@ -139,6 +163,12 @@ def _added_token_tail(
     return tail if encode(tail) == ids[index:] else None
 
 
+@functools.lru_cache(maxsize=256)
+def _harmony_ids(tokenizer_ref: weakref.ReferenceType, text: str) -> tuple[int, ...]:
+    """Reuse the exact marker + number encoding across turns without keeping a loaded tokenizer alive."""
+    return tuple(tokenizer_ref()(text, add_special_tokens=False)["input_ids"])
+
+
 def resolve_continuation_ids(
     tokenizer: Any, prompts: Sequence[EncodedPrompt], texts_batch: Sequence[Sequence[str]]
 ) -> list[list[list[int] | None]]:
@@ -149,9 +179,22 @@ def resolve_continuation_ids(
     """
     added = getattr(tokenizer, "get_added_vocab", dict)()
     contents = {token_id: content for content, token_id in added.items()}
+    harmony_ref = None
+    if (
+        added.get(_HARMONY_MESSAGE) == 200008
+        and _template_digest(getattr(tokenizer, "chat_template", None)) == _GPT_OSS_TEMPLATE_SHA
+    ):
+        with contextlib.suppress(TypeError):
+            ref = weakref.ref(tokenizer)
+            hash(ref)
+            harmony_ref = ref
 
     @functools.cache
     def encode(text: str) -> tuple[int, ...]:
+        if harmony_ref is not None and text.startswith(_HARMONY_MESSAGE):
+            suffix = text[len(_HARMONY_MESSAGE) :]
+            if not suffix or (suffix.isascii() and suffix.isdecimal()):
+                return _harmony_ids(harmony_ref, text)
         return tuple(tokenizer(text, add_special_tokens=False)["input_ids"])
 
     resolved = []

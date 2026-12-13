@@ -179,7 +179,7 @@ def greedy_actions(backend, prompts, menus, *, variant):
     model = backend._model
     if model.training:
         raise ValueError("expected eval model")
-    encoded = encode_prompts(backend._tokenizer, prompts, backend.chat_template_kwargs)
+    encoded = encode_prompts(backend._tokenizer, prompts, backend.chat_template_kwargs, action_reply=True)
     eos = backend._eos_token_ids()
     replies = backend._legal_reply_ids(encoded, menus, eos)
     texts = [None] * len(prompts)

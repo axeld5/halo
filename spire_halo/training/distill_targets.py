@@ -110,7 +110,7 @@ def _encoded_turns(rows, tokenizer, max_prompt_length, *, kl):
         turns = [
             _training_turn(row, f"train row {i}", kl=kl) for i, row in enumerate(rows[start : start + block], start)
         ]
-        prompts = encode_prompts(tokenizer, [t.prompt for t in turns])
+        prompts = encode_prompts(tokenizer, [t.prompt for t in turns], action_reply=True)
         continuations = []
         for i, (prompt, data) in enumerate(zip(prompts, turns, strict=True), start):
             if len(prompt.input_ids) > max_prompt_length:
