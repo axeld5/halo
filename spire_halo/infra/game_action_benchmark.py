@@ -97,7 +97,9 @@ def benchmark(backend, groups, args):
     wide = set()
     recorded = {}
     for group in groups:
-        prompts = encode_prompts(backend._tokenizer, [r.prompt for r in group])
+        prompts = encode_prompts(
+            backend._tokenizer, [r.prompt for r in group], backend.chat_template_kwargs, action_reply=True
+        )
         replies = backend._legal_reply_ids(prompts, [r.legal for r in group], backend._eos_token_ids())
         for row, prompt, options in zip(group, prompts, replies, strict=True):
             lengths[row.key] = len(prompt.input_ids)
@@ -143,7 +145,7 @@ def audit_projection(backend, groups, watch):
     }
     for group in groups:
         for row in group:
-            prompts = encode_prompts(backend._tokenizer, [row.prompt], backend.chat_template_kwargs)
+            prompts = encode_prompts(backend._tokenizer, [row.prompt], backend.chat_template_kwargs, action_reply=True)
             replies = backend._legal_reply_ids(prompts, [row.legal], backend._eos_token_ids())
             single = find_single_token_replies(replies)
             if single is None:

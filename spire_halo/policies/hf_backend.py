@@ -206,7 +206,9 @@ class HFPolicyBackend:
         self.load()
         tokenizer = self._tokenizer
         start = time.perf_counter()
-        encoded = encode_prompts(tokenizer, messages_batch, self.chat_template_kwargs)
+        encoded = encode_prompts(
+            tokenizer, messages_batch, self.chat_template_kwargs, action_reply=self.constrain_legal_actions
+        )
         eos_token_ids = self._eos_token_ids()
         replies_batch = self._legal_reply_ids(encoded, legal_batch, eos_token_ids)
         input_ids, attention_mask, pad_token_id = self._left_pad(encoded, eos_token_ids)

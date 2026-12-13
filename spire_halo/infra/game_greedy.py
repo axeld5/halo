@@ -103,6 +103,7 @@ def _selected_logits(model, inputs, tokens):
         Inkling2ForConditionalGeneration,
         Inkling2LoopForConditionalGeneration,
         InklingForConditionalGeneration,
+        Qwen3ForCausalLM,
     )
 
     base = model
@@ -111,8 +112,9 @@ def _selected_logits(model, inputs, tokens):
             raise ValueError("selective projection requires plain LoRA")
         base = model.get_base_model()
     inkling2 = (Inkling2ForConditionalGeneration, Inkling2LoopForConditionalGeneration)
-    if type(base) not in (Gemma4ForConditionalGeneration, InklingForConditionalGeneration, *inkling2):
-        raise ValueError("selective projection requires Gemma 4 or Inkling")
+    inkling = (InklingForConditionalGeneration, *inkling2)
+    if type(base) not in (Gemma4ForConditionalGeneration, Qwen3ForCausalLM, *inkling):
+        raise ValueError("selective projection requires Gemma 4, Qwen3 or Inkling")
     if type(base.lm_head) is not torch.nn.Linear:
         raise ValueError("unsupported output head")
     head = base.lm_head
@@ -120,8 +122,9 @@ def _selected_logits(model, inputs, tokens):
         raise ValueError("unsupported output head")
     weight = head.weight
     if type(base) is not Gemma4ForConditionalGeneration:
-        # Inkling slices positions in the outer model and may exclude padded vocabulary rows.
+        # Qwen3 and Inkling slice positions in the outer model.
         inputs = {k: v for k, v in inputs.items() if k != "logits_to_keep"}
+    if type(base) in inkling:
         weight = weight[: base.config.text_config.unpadded_vocab_size]
     # Singleton rows never contain padding. Inkling 2 checks an explicit mask
     # with a device reduction and a Python branch before its short convolutions.
@@ -133,7 +136,7 @@ def _selected_logits(model, inputs, tokens):
     logits = torch.nn.functional.linear(hidden, weight.index_select(0, tokens))
     if type(base) in inkling2:
         return base.logit_softcap(logits.float())[0, 0]
-    if type(base) is InklingForConditionalGeneration:
+    if type(base) in (InklingForConditionalGeneration, Qwen3ForCausalLM):
         return logits[0, 0].float()
     cap = base.config.get_text_config().final_logit_softcapping
     if cap is not None:
@@ -179,7 +182,7 @@ def greedy_actions(backend, prompts, menus, *, variant):
     model = backend._model
     if model.training:
         raise ValueError("expected eval model")
-    encoded = encode_prompts(backend._tokenizer, prompts, backend.chat_template_kwargs)
+    encoded = encode_prompts(backend._tokenizer, prompts, backend.chat_template_kwargs, action_reply=True)
     eos = backend._eos_token_ids()
     replies = backend._legal_reply_ids(encoded, menus, eos)
     texts = [None] * len(prompts)

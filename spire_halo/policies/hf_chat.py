@@ -23,6 +23,10 @@ GEMMA_REVISION = "4adf15748de9e1a0097b6274cee9c15836c41c37"
 _INKLING_TEMPLATE_SHA = "53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc"
 _INKLING_TEXT = "<|message_model|><|content_text|>"
 
+# Qwen/Qwen3-0.6B renders an empty thinking block before a completed action.
+# Include it in the prompt so the first supervised token is the action itself.
+_QWEN3_TEMPLATE_SHA = "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8"
+
 # Each tokenizer's emitted BOS id (or None), probed once per tokenizer instance.
 _emitted_bos_ids: weakref.WeakKeyDictionary[Any, int | None] = weakref.WeakKeyDictionary()
 
@@ -83,18 +87,25 @@ def find_emitted_bos_id(tokenizer: Any) -> int | None:
 
 
 def encode_prompts(
-    tokenizer: Any, messages_batch: Sequence[Messages], chat_template_kwargs: Mapping[str, Any] | None = None
+    tokenizer: Any,
+    messages_batch: Sequence[Messages],
+    chat_template_kwargs: Mapping[str, Any] | None = None,
+    *,
+    action_reply: bool = False,
 ) -> list[EncodedPrompt]:
-    """Render each prompt with the generation prompt and tokenize them all in one call, as the model reads them."""
+    """Render and tokenize prompts together. For action replies, align generation with the training boundary."""
     if not messages_batch:
         return []
     kwargs = dict(chat_template_kwargs or {})
+    template = kwargs.get("chat_template", getattr(tokenizer, "chat_template", None))
+    digest = hashlib.sha256(template.encode()).hexdigest() if isinstance(template, str) else None
+    if action_reply and digest == _QWEN3_TEMPLATE_SHA:
+        kwargs.setdefault("enable_thinking", False)
     texts = [
         tokenizer.apply_chat_template(list(messages), tokenize=False, add_generation_prompt=True, **kwargs)
         for messages in messages_batch
     ]
-    template = kwargs.get("chat_template", getattr(tokenizer, "chat_template", None))
-    if isinstance(template, str) and hashlib.sha256(template.encode()).hexdigest() == _INKLING_TEMPLATE_SHA:
+    if digest == _INKLING_TEMPLATE_SHA:
         for i, messages in enumerate(messages_batch):
             if messages and messages[-1]["role"] == "user" and not texts[i].endswith(_INKLING_TEXT):
                 texts[i] += _INKLING_TEXT

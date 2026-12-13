@@ -219,8 +219,8 @@ def test_old_policy_adapter_and_generation_settings(backend):
         assert game_greedy.greedy_actions(backend, prompts, menus, variant=variant) == expected
 
 
-@pytest.mark.parametrize("model_type", ["llama", "qwen3"])
-def test_action_only_paths_on_other_causal_models(model_type):
+@pytest.mark.parametrize(("model_type", "lora"), [("llama", False), ("qwen3", False), ("qwen3", True)])
+def test_action_only_paths_on_other_causal_models(model_type, lora):
     backend = _backend(mode="compact", constrain_legal_actions=True)
     config = transformers.AutoConfig.for_model(
         model_type,
@@ -233,15 +233,38 @@ def test_action_only_paths_on_other_causal_models(model_type):
         head_dim=16,
         eos_token_id=1,
         pad_token_id=0,
+        tie_word_embeddings=model_type == "qwen3",
     )
     backend._model = transformers.AutoModelForCausalLM.from_config(config).eval()
+    ids = torch.tensor([3, 5, 11, 8])
+    tokens = torch.tensor([50, 49, 48])
+    if lora:
+        peft = pytest.importorskip("peft")
+        with torch.inference_mode():
+            before = game_greedy._one_token(backend._model, ids, tokens, False)
+        backend._model = peft.get_peft_model(
+            backend._model,
+            peft.LoraConfig(
+                r=2, lora_alpha=2, init_lora_weights=False, target_modules=["q_proj", "v_proj"], task_type="CAUSAL_LM"
+            ),
+        ).eval()
     prompts = [_prompt(i) for i in [3, 20, 80, 5]]
     menus = [[0, 1, 2], list(range(18)), [0, 2, 7, 9], [10, 11, 12]]
     expected = [backend.generate(p, legal_action_ids=m).text for p, m in zip(prompts, menus, strict=True)]
     for variant in ["greedy", "prefix"]:
         assert game_greedy.greedy_actions(backend, prompts, menus, variant=variant) == expected
-    with pytest.raises(ValueError, match="requires Gemma 4"):
-        game_greedy.greedy_actions(backend, prompts, menus, variant="selective")
+    if model_type == "llama":
+        with pytest.raises(ValueError, match="requires Gemma 4"):
+            game_greedy.greedy_actions(backend, prompts, menus, variant="selective")
+        return
+    with torch.inference_mode():
+        full = game_greedy._one_token(backend._model, ids, tokens, False)
+        selected = game_greedy._one_token(backend._model, ids, tokens, True)
+    if lora:
+        assert not torch.equal(before, full)
+    torch.testing.assert_close(selected, full, atol=1e-6, rtol=1e-5)
+    assert game_greedy.greedy_actions(backend, prompts, menus, variant="selective") == expected
+    assert game_greedy.greedy_actions(backend, prompts[::-1], menus[::-1], variant="selective") == expected[::-1]
 
 
 # Dimensions follow tests/common/models.py and tests/common/inkling2.py.
