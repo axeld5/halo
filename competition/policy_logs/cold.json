@@ -1,0 +1,22 @@
+{
+  "runs": [
+    {
+      "side": "head",
+      "cold_seconds": 84.06204342842102,
+      "source": "371930912a6bdf1e894ab09f92cfba5899b932c78e9f295f94351717215a06a9",
+      "trace_matched": true,
+      "step_seconds": 3.3579433020000122,
+      "peak_bytes": 69746708480
+    },
+    {
+      "side": "base",
+      "cold_seconds": 87.59507369995117,
+      "source": "2b58651ed15061b7bad06db64752af5fe7db69665efa0520f491e08ffe7a78f3",
+      "trace_matched": true,
+      "step_seconds": 3.401825486000007,
+      "peak_bytes": 119190063616
+    }
+  ],
+  "cold_seconds": 87.59507369995117,
+  "log_sha256": "43edc603a6caeb5e48f4ddaeaa92d27004396995dbe9c7f17a4881182e6838d2"
+}

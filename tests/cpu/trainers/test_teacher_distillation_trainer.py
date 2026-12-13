@@ -676,10 +676,6 @@ def test_a_directly_built_trainer_refuses_a_loss_that_cannot_compare_its_teacher
         _aligned_construct("kl_divergence", glm)
 
 
-if __name__ == "__main__":
-    raise SystemExit(pytest.main([__file__, "-v"]))
-
-
 def _expert_model():
     model = nn.Module()
     model.layer = nn.Module()
@@ -727,3 +723,7 @@ def test_frozen_experts_leave_ineligible_banks_alone(reason):
         right.down_proj = nn.Parameter(right.down_proj.float(), requires_grad=False)
     assert teacher_distillation._share_frozen_experts(student, teacher) == left.gate_up_proj.nbytes
     assert left.down_proj.data_ptr() != right.down_proj.data_ptr()
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
