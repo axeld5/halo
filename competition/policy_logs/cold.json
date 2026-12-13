@@ -2,21 +2,21 @@
   "runs": [
     {
       "side": "head",
-      "cold_seconds": 26.655426025390625,
+      "cold_seconds": 38.87321639060974,
       "source": "9eb21b08a9a493565e3da81e5be24c82b496731a20a9fcf0d96746dc20cc95f6",
       "trace_matched": true,
-      "step_seconds": 0.19536245560000226,
-      "peak_bytes": 15169247232
+      "step_seconds": 0.598731295799962,
+      "peak_bytes": 111410849792
     },
     {
       "side": "base",
-      "cold_seconds": 26.801112174987793,
+      "cold_seconds": 36.53971576690674,
       "source": "2b58651ed15061b7bad06db64752af5fe7db69665efa0520f491e08ffe7a78f3",
       "trace_matched": true,
-      "step_seconds": 0.26458226759998527,
-      "peak_bytes": 17167778304
+      "step_seconds": 0.6785189100000479,
+      "peak_bytes": 113883564032
     }
   ],
-  "cold_seconds": 26.801112174987793,
-  "log_sha256": "ade2b5456744878d1d4d1dcc05c84050edc6a5126787b915b82a0b3069d03a6c"
+  "cold_seconds": 38.87321639060974,
+  "log_sha256": "1e00011858ef2d76f7e0fd14b7d836aed6f4a2e9fb90f7f704975bf069cfaafb"
 }

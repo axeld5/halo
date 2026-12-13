@@ -3,6 +3,7 @@
 import hashlib
 import json
 import random
+import re
 import statistics
 import tempfile
 import time
@@ -10,40 +11,72 @@ from pathlib import Path
 
 import torch
 from datasets import Dataset
-from peft import LoraConfig
-from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
+from huggingface_hub import snapshot_download
+from peft import LoraConfig, PeftConfig, PeftModel
+from transformers import AutoModelForCausalLM, AutoTokenizer, Mxfp4Config, set_seed
 
-STUDENT = "Qwen/Qwen3-0.6B", "c1899de289a04d12100db370d81485cdf75e47ca"
-TEACHER = "Qwen/Qwen3-1.7B", "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
-SEED, LENGTH, STEPS = 42, 4096, 5
+STUDENT = "openai/gpt-oss-20b", "6cee5e81ee83917806bbde320786a8fb61efebee"
+TEACHER = "axel-darmouni/ascension-gptoss-kl512", "e566d2a7b7e994b5d6a6c8ce108a50e5993afa56"
+SEED, LENGTH, STEPS = 42, 2048, 5
+
+
+def render_decision(tokenizer, query, action):
+    """Render a complete supervised turn with a fixed date so reruns see the same system prompt."""
+    text = tokenizer.apply_chat_template(
+        [{"role": "user", "content": query}, {"role": "assistant", "content": str(action)}],
+        tokenize=False,
+        add_generation_prompt=False,
+    )
+    return re.sub(r"Current date: [0-9-]+", "Current date: 2026-12-13", text, count=1)
 
 
 def decision_rows(tokenizer):
-    """Fixed-width routing decisions. Keep the latest history, prompt header and complete answer."""
+    """Keep the latest history while preserving the complete template and the short action reply."""
     rng = random.Random(SEED)
-    header = tokenizer.encode("<|im_start|>user\nRecent route costs in minutes\n", add_special_tokens=False)
     rows = []
     for _ in range(STEPS + 1):
         history = "".join(f"{i}  {rng.sample(range(10, 99), 4)}\n" for i in range(400))
         costs = rng.sample(range(10, 99), 4)
-        query = f"\nCurrent costs for routes 0 through 3 are {costs}. Reply with the cheapest route number."
-        prompt = tokenizer.apply_chat_template(
-            [{"role": "user", "content": query}], tokenize=False, add_generation_prompt=True, enable_thinking=False
-        )
-        suffix = tokenizer.encode(prompt.removeprefix("<|im_start|>user\n"), add_special_tokens=False)
-        answer = tokenizer.encode(str(costs.index(min(costs))) + tokenizer.eos_token, add_special_tokens=False)
-        width = LENGTH - len(header) - len(suffix) - len(answer)
-        ids = header + tokenizer.encode(history, add_special_tokens=False)[-width:] + suffix + answer
-        if len(ids) != LENGTH or len(answer) != 2:
-            raise ValueError("Unexpected decision or context length")
+        action = costs.index(min(costs))
+        query = f"Recent route costs in minutes\n{{history}}\nCurrent costs for routes 0 through 3 are {costs}. Reply with the cheapest route number."
+        full = render_decision(tokenizer, query.format(history=history), action)
+        excess = len(tokenizer.encode(full, add_special_tokens=False)) - LENGTH
+        past = tokenizer.encode(history, add_special_tokens=False)
+        text = render_decision(tokenizer, query.format(history=tokenizer.decode(past[excess:])), action)
+        ids = tokenizer.encode(text, add_special_tokens=False)
+        answer = tokenizer.encode(str(action) + tokenizer.eos_token, add_special_tokens=False)
+        if not 0 < excess < len(past) or len(ids) != LENGTH:
+            raise ValueError("History truncation changed the tokenized decision")
+        if len(answer) != 2 or ids[-2:] != answer:
+            raise ValueError("Expected one action token and one end token")
         rows.append({"input_ids": ids, "attention_mask": [1] * LENGTH, "labels": [-100] * (LENGTH - 2) + answer})
     return rows
 
 
-def load_model(name, revision):
+def load_model():
+    """Load BF16 experts with eager attention to preserve GPT-OSS attention sinks."""
     return AutoModelForCausalLM.from_pretrained(
-        name, revision=revision, dtype=torch.bfloat16, device_map={"": 0}, attn_implementation="sdpa", use_cache=False
+        STUDENT[0],
+        revision=STUDENT[1],
+        dtype=torch.bfloat16,
+        device_map={"": 0},
+        attn_implementation="eager",
+        experts_implementation="grouped_mm",
+        quantization_config=Mxfp4Config(dequantize=True),
+        use_cache=False,
     )
+
+
+def load_teacher():
+    """Load the pinned policy adapter on its own frozen copy of the exact student checkpoint."""
+    directory = snapshot_download(
+        TEACHER[0], revision=TEACHER[1], allow_patterns=["adapter_config.json", "adapter_model.safetensors"]
+    )
+    config = PeftConfig.from_pretrained(directory)
+    if (config.base_model_name_or_path, config.revision) != STUDENT:
+        raise ValueError("Teacher adapter does not target the pinned student checkpoint")
+    teacher = PeftModel.from_pretrained(load_model(), directory, is_trainable=False)
+    return teacher.requires_grad_(False).eval()
 
 
 def digest(tensors):
@@ -64,10 +97,10 @@ def measure(output):
     tokenizer = AutoTokenizer.from_pretrained(STUDENT[0], revision=STUDENT[1])
     rows = decision_rows(tokenizer)
     trainer = td.DistributedTeacherDistillationTrainer(
-        student_model=load_model(*STUDENT),
-        teacher_model=load_model(*TEACHER),
+        student_model=load_model(),
+        teacher_model=load_teacher(),
         processing_class=tokenizer,
-        teacher_tokenizer=AutoTokenizer.from_pretrained(TEACHER[0], revision=TEACHER[1]),
+        teacher_tokenizer=tokenizer,
         train_dataset=Dataset.from_list(rows),
         parallelism_config=ParallelismConfig(),
         peft_config=LoraConfig(
