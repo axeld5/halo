@@ -1,6 +1,6 @@
 # Ascension · ft-inkling
 
-Team lead: @axeld5 · Public branch [submission/ft-inkling](https://github.com/axeld5/halo/tree/submission/ft-inkling)
+Team lead: @axeld5 · Public branch [submission/ft-inkling](https://github.com/axeld5/halo/tree/submission/ft-inkling) · [X thread](https://x.com/ADarmouni/status/2132261990139666706)
 
 We used Halo to distill AlphaDefect's legal-action probabilities into a thinkingmachines/Inkling-2-Mini LoRA adapter. The student sees a compact Ironclad observation and chooses from a numbered menu.
 
