@@ -1,10 +1,11 @@
 {
   "hardware": "H200",
   "training": "Hyperbolic H200",
-  "cold_seconds": 49.41885256767273,
+  "cache": "Pinned base weights pre-fetched. Each run starts a new process and downloads the adapter and data anonymously.",
   "runs": [
     {
-      "run": "H200 paired evaluation",
+      "run": "unmodified Halo with pinned evaluator",
+      "elapsed_seconds": 44,
       "base": {
         "decisions": 256,
         "top1_teacher_agreement": 0.28515625,
@@ -14,14 +15,15 @@
       },
       "adapter": {
         "decisions": 256,
-        "top1_teacher_agreement": 0.44140625,
-        "mean_policy_kl": 0.8890117873258515,
+        "top1_teacher_agreement": 0.62109375,
+        "mean_policy_kl": 0.5299917037497105,
         "illegal_action_rate": 0.0,
         "parse_success_rate": 1.0
       }
     },
     {
-      "run": "published adapter on candidate",
+      "run": "candidate repeat 1",
+      "elapsed_seconds": 37,
       "base": {
         "decisions": 256,
         "top1_teacher_agreement": 0.28515625,
@@ -31,14 +33,15 @@
       },
       "adapter": {
         "decisions": 256,
-        "top1_teacher_agreement": 0.44140625,
-        "mean_policy_kl": 0.8890117873258515,
+        "top1_teacher_agreement": 0.62109375,
+        "mean_policy_kl": 0.5299917037497105,
         "illegal_action_rate": 0.0,
         "parse_success_rate": 1.0
       }
     },
     {
-      "run": "published adapter on unmodified Halo",
+      "run": "candidate repeat 2",
+      "elapsed_seconds": 38,
       "base": {
         "decisions": 256,
         "top1_teacher_agreement": 0.28515625,
@@ -48,8 +51,8 @@
       },
       "adapter": {
         "decisions": 256,
-        "top1_teacher_agreement": 0.44140625,
-        "mean_policy_kl": 0.8890117873258515,
+        "top1_teacher_agreement": 0.62109375,
+        "mean_policy_kl": 0.5299917037497105,
         "illegal_action_rate": 0.0,
         "parse_success_rate": 1.0
       }

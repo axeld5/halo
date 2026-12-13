@@ -4,19 +4,19 @@
     "revision": "6cee5e81ee83917806bbde320786a8fb61efebee"
   },
   "dataset": {
-    "repo_id": "axel-darmouni/ascension-transfer-512",
-    "revision": "9fbe65a430a7e19e81749c3421e8fce65c8fe526",
+    "repo_id": "axel-darmouni/ascension-transfer-60k",
+    "revision": "89a1646079654e5ead9134ad3dd818af759d1070",
     "sha256": {
-      "train.jsonl": "76fb4730dc06b882b521e0320747ef55ff11a542564322a197ebe847b743ce99",
+      "train.jsonl": "20402e67d4d35fe72cc663948251ee2af8f46f04cf6f7c6b34f00fb8ecb5f1de",
       "dev.jsonl": "a7e8006605f2ee598376560f7efcff0c3d9888712d0ff8aa4b63b7bd17e06579"
     }
   },
   "adapter": {
-    "repo_id": "axel-darmouni/ascension-gptoss-kl512",
-    "revision": "e566d2a7b7e994b5d6a6c8ce108a50e5993afa56",
+    "repo_id": "axel-darmouni/ascension-gptoss-kl60k",
+    "revision": "c79f0510e9b91b1737aa2b76932a008659a3e3ea",
     "sha256": {
-      "adapter_config.json": "97b67aac79c0d071eb7835d49625e3793544e8d8ae1d53d88c0fd1c26552571a",
-      "adapter_model.safetensors": "db4819fd46695a2447e5c35a97b38862d81b12b33e5e874319c6d2c9b3642e0a"
+      "adapter_config.json": "d3116f5009a570ab7d56f39bb4ee285d87aad9dfe1e465f73db3c7ae6fdc2a60",
+      "adapter_model.safetensors": "c8d659206dae0ea0560f4352fe816230f86265675fd9260f8c9987cd56b47a8e"
     }
   },
   "train_args": [
@@ -49,7 +49,7 @@
     "--skip-dataset-loss",
     "--save-decisions",
     "--eval-every-steps",
-    "32",
+    "250",
     "--action-loss-weight",
     "1"
   ]

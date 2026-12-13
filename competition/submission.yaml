@@ -2,7 +2,7 @@ schema: 1
 track: ft-gpt-oss
 partner_tracks: []
 title: Ascension | openai/gpt-oss-20b learns Ironclad decisions
-description: Distill AlphaDefect action probabilities into an attention LoRA with full-vocabulary normalization in Halo. Constrain decoding to legal actions at evaluation.
+description: Distill AlphaDefect probabilities into a LoRA adapter through Halo and score constrained legal choices.
 base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 run:
   command: |-
@@ -13,8 +13,8 @@ run:
     root = Path.cwd()
     with tempfile.TemporaryDirectory() as work:
         if not (root / "competition/transfer/run.py").exists():
-            source = hf_hub_download("axel-darmouni/ascension-transfer", "gptoss.zip", repo_type="space", revision="57383616ce2f625848195aa075345415fcd778c9", token=False)
-            if hashlib.sha256(Path(source).read_bytes()).hexdigest() != "d10cdee827f12f1d2a508cf24c688c428d714ae888aa061ee391074a7cd05e32":
+            source = hf_hub_download("axel-darmouni/ascension-transfer", "oss-release.zip", repo_type="space", revision="0ffc2ae6f5d673573ef063fd9cec26b843dcb340", token=False)
+            if hashlib.sha256(Path(source).read_bytes()).hexdigest() != "2e823a6f35ec9f0e72424cb5b4efa49523de74c4435b32b043843e982ed40017":
                 raise ValueError("Unexpected evaluation source")
             root = Path(work)
             with zipfile.ZipFile(source) as archive:
@@ -29,11 +29,11 @@ result:
   metric: Top-1 teacher agreement
   unit: fraction
   baseline: 0.28515625
-  value: 0.44140625
+  value: 0.62109375
   repeats: 3
   seed: 42
-  conditions: 256 development decisions on eight roots. Constrained greedy, BF16, batch one. One training seed. Repeats are
-    evaluation runs.
+  conditions: 256 development decisions on eight game roots. BF16 constrained greedy decoding, batch one. One training seed.
+    One pass over 60,000 decisions. The in-memory final model matched 160 choices. We report the portable reload.
   points: []
 optimization:
   category: ''
@@ -42,16 +42,16 @@ optimization:
   dataset_reason: ''
   post: ''
 finetune:
-  checkpoint: https://huggingface.co/axel-darmouni/ascension-gptoss-kl512
+  checkpoint: https://huggingface.co/axel-darmouni/ascension-gptoss-kl60k
   recipe: competition/transfer/release.json
   command: python -m competition.transfer.run train
-  dataset: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-512
+  dataset: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-60k
   dataset_code: competition/transfer/rebuild.py
   generated_with:
   - 'AlphaDefect: ironclad_ema_v24782.pt'
   - 'Google: gemma-4-E2B-it with Ascension student adapter'
   eval_command: python -m competition.transfer.run eval
-  eval_data: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-512/resolve/9fbe65a430a7e19e81749c3421e8fce65c8fe526/dev.jsonl
+  eval_data: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-60k/resolve/89a1646079654e5ead9134ad3dd818af759d1070/dev.jsonl
   post: ''
 partner:
   used: ''
@@ -67,6 +67,7 @@ builds_on:
 - Ascension Ironclad 180k data https://huggingface.co/datasets/axel-darmouni/ascension-ironclad-180k/tree/cbd1ae235b0f56dfcec80571cea4e71c7d8b8b5d
 - Google Gemma https://huggingface.co/google/gemma-4-E2B-it/tree/4adf15748de9e1a0097b6274cee9e15836c41c37
 - Thinking Machines Inkling tokenizer https://huggingface.co/thinkingmachines/Inkling-2-Mini/tree/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9
+- openai/gpt-oss-20b https://huggingface.co/openai/gpt-oss-20b/tree/6cee5e81ee83917806bbde320786a8fb61efebee
 writeup: https://huggingface.co/spaces/axel-darmouni/ascension-transfer
 artifacts:
 - competition/transfer/results.json
@@ -79,13 +80,14 @@ agents:
   model: Gemini 4 Neon High
 - name: Claude Code
   model: Claude Opus 5.5
-notes: Three deterministic paired evaluations of one adapter on H200. Training used one Hyperbolic H200. The base checkout
-  downloads a hash-verified copy of the evaluation source from the writeup Space.
+notes: Three paired evaluations of one adapter on a Hyperbolic H200 with cached base weights. On unmodified Halo the command
+  downloads a hash-verified evaluator. One pass over 60,000 decisions. The in-memory final model matched 160 choices. We
+  report the portable reload.
 limitations: Development panel of narrow menus on eight game roots. Multiple decisions per game. No claim about fresh gameplay
   or general capabilities.
 extra:
   model: "openai/gpt-oss-20b"
-  model_revision: "6cee5e81ee83917806bbde320786a8fb61efebee"
-  dataset_revision: "9fbe65a430a7e19e81749c3421e8fce65c8fe526"
-  adapter_revision: "e566d2a7b7e994b5d6a6c8ce108a50e5993afa56"
   training_hardware: "Hyperbolic H200"
+  model_revision: "6cee5e81ee83917806bbde320786a8fb61efebee"
+  adapter_revision: "c79f0510e9b91b1737aa2b76932a008659a3e3ea"
+  dataset_revision: "89a1646079654e5ead9134ad3dd818af759d1070"
