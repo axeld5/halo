@@ -4,7 +4,7 @@ partner_tracks: []
 title: Skipping masked prompts in Halo teacher distillation
 description: Skip fully masked leading loss chunks in full-logits teacher distillation. Slice both logits planes as views
   and restore only scalar losses before pooling.
-base_commit: f46dfdbb0bd1217101ed308fd449485d0602d01e
+base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 run:
   command: |
     CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=42 TOKENIZERS_PARALLELISM=false python -B -u - <<'PY'

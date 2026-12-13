@@ -12,7 +12,7 @@ Run in the Halo image from this checkout with an unmodified `f46dfdbb0bd1217101e
 python competition/policy_benchmark/compare.py --base /base --output /scratch/policy.json
 ```
 
-The manifest embeds the command for a single checkout. [Logs](policy_logs/policy.json) and [writeup](https://huggingface.co/spaces/axel-darmouni/ascension-policy) cover the comparison. We used Halo and both public Qwen3 checkpoints. One scalar read synchronizes the device for each batch. Dense supervision has no shared prefix to skip. The chunked and cross-tokenizer paths are unchanged.
+The manifest embeds the command tested from both checkouts. [Logs](policy_logs/policy.json) and [writeup](https://huggingface.co/spaces/axel-darmouni/ascension-policy) cover the comparison. We used Halo and both public Qwen3 checkpoints. One scalar read synchronizes the device for each batch. Dense supervision has no shared prefix to skip. The chunked and cross-tokenizer paths are unchanged.
 
 ## Acknowledgment
 
