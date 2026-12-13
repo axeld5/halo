@@ -202,3 +202,30 @@ Compare actions up to the first divergence per seed and replay each trace
 against the engine. Report `total_decisions / elapsed_s` for throughput.
 The summary also records `policy_s` and `rounds_by_live_games` so the
 pilot and partially filled rounds are visible.
+
+### Optional Inkling 2 Mini gate lookup
+
+For exploratory batches of eight independent games, use a dedicated
+`HFPolicyBackend` with BF16 experts on one CUDA GPU and Triton installed.
+The lookup tabulates both FP32 factors of the softcapped SwiGLU over all
+BF16 bit patterns. Entering the context warms the kernel and compares
+packed gate outputs bit for bit with Transformers across the finite input
+range. It restores the original expert gates on exit.
+
+Use the same ordered development prompts and legal menus for both calls.
+
+```python
+from spire_halo.policies.inkling_gate import inkling_gate_lookup
+
+backend.load()
+options = dict(legal_action_ids_batch=menus, temperature=0)
+reference = backend.generate_batch(prompts, **options)
+with inkling_gate_lookup(backend._model):
+    candidate = backend.generate_batch(prompts, **options)
+for a, b in zip(reference, candidate, strict=True):
+    assert (a.text, a.token_ids, a.action_logprobs) == (b.text, b.token_ids, b.action_logprobs)
+```
+
+Check parity on each adapter and runtime before timing. Keep the context
+open across batches, synchronize CUDA around the timed region, and report
+setup separately. Keep the singleton reference for registered evaluation.
