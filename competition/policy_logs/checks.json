@@ -1,17 +1,9 @@
 [
   {
-    "log_sha256": "09513b56a1dd0cc82c26de02432bca611cebb0a61bd032cdf8c9b46fb19ee273",
+    "log_sha256": "3d62de31493965e310cd5c0fc5dfb8fd1d1c368f03480f83e722f01ddda4d3b3",
     "ruff_passed": true,
     "pytest": [
-      "32 passed, 9 skipped, 17 warnings in 18.01s",
-      "801 passed, 4 skipped, 38 warnings, 4277 subtests passed in 444.71s"
-    ]
-  },
-  {
-    "log_sha256": "4058eb8598f828bba600bd3cddbfcee09713345d66bcccc5068811e2ca4d7d85",
-    "ruff_passed": false,
-    "pytest": [
-      "45 passed, 17 warnings in 30.03s"
+      "46 passed, 17 warnings in 29.58s"
     ]
   }
 ]

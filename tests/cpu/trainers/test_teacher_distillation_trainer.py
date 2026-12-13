@@ -678,3 +678,52 @@ def test_a_directly_built_trainer_refuses_a_loss_that_cannot_compare_its_teacher
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+def _expert_model():
+    model = nn.Module()
+    model.layer = nn.Module()
+    model.layer.mlp = nn.Module()
+    model.layer.mlp.experts = nn.Module()
+    model.layer.mlp.router = nn.Linear(3, 2)
+    for name in ("gate_up_proj", "down_proj"):
+        param = nn.Parameter(torch.randn(2, 3, 3, dtype=torch.bfloat16), requires_grad=False)
+        setattr(model.layer.mlp.experts, name, param)
+    return model
+
+
+def test_frozen_experts_share_storage_but_keep_independent_routing_and_gradients():
+    student = _expert_model()
+    teacher = copy.deepcopy(student).requires_grad_(False)
+    before = copy.deepcopy(student)
+    bank = student.layer.mlp.experts
+    other = teacher.layer.mlp.experts
+    assert teacher_distillation._share_frozen_experts(student, teacher) == 2 * bank.down_proj.nbytes
+    assert teacher_distillation._share_frozen_experts(student, teacher) == 0
+    assert bank.down_proj is not other.down_proj and bank.down_proj.data_ptr() == other.down_proj.data_ptr()
+    assert student.layer.mlp.router.weight.data_ptr() != teacher.layer.mlp.router.weight.data_ptr()
+    x = torch.randn(3)
+    for model in (student, before):
+        mlp = model.layer.mlp
+        (mlp.router(x) @ (mlp.experts.down_proj.float() @ x)).sum().backward()
+    assert torch.equal(student.layer.mlp.router.weight.grad, before.layer.mlp.router.weight.grad)
+    assert all(p.grad is None for p in teacher.parameters())
+
+
+@pytest.mark.parametrize("reason", ["signed_zero", "trainable", "different", "precision"])
+def test_frozen_experts_leave_ineligible_banks_alone(reason):
+    student = _expert_model()
+    teacher = copy.deepcopy(student)
+    left = student.layer.mlp.experts
+    right = teacher.layer.mlp.experts
+    if reason == "signed_zero":
+        left.down_proj.zero_()
+        right.down_proj.fill_(-0.0)
+    elif reason == "trainable":
+        left.down_proj.requires_grad_(True)
+    elif reason == "different":
+        right.down_proj.add_(1)
+    else:
+        right.down_proj = nn.Parameter(right.down_proj.float(), requires_grad=False)
+    assert teacher_distillation._share_frozen_experts(student, teacher) == left.gate_up_proj.nbytes
+    assert left.down_proj.data_ptr() != right.down_proj.data_ptr()

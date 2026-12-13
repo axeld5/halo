@@ -6,6 +6,13 @@ Trainer `DistributedTeacherDistillationTrainer`, script `scripts/training/distil
 
 Both models sit on every rank: the student with its optimizer states, the teacher weights-only under `torch.no_grad()` in `eval()` mode. Before any teacher weight loads, the script reads the teacher repo's tokenizer and config (at `teacher_model_revision`; the tokenizer from `teacher_tokenizer_subfolder` where set, as a Qwen4 teacher needs). Every loss but `uld` compares logits token id by token id, so it raises unless the two tokenizers map every token to the same id, and tokens added to the student only (`added_special_tokens`) count as a mismatch; the raise names `uld`. The two `vocab_size`s may differ only in embedding padding past the tokenizer; both logit rows are then compared over the tokenizer's ids. The trainer repeats the check at construction.
 
+For a single-process GPT-OSS or Inkling 2 Loop LoRA student with a PEFT teacher of the same family,
+the trainer compares frozen BF16 expert matrices after both models load. Equal matrices share storage.
+The log gives the number of bytes shared. The two models keep separate routers, adapters and forward passes.
+This reduces resident training memory only where the banks match. Both copies must still fit at load time.
+Keep the frozen banks immutable for the trainer lifetime. Create a fresh trainer before merging adapters,
+loading new base weights or unfreezing experts. DeepSpeed, FSDP and multiprocess runs skip sharing.
+
 ## Configuration
 
 ```yaml

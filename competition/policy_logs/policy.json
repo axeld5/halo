@@ -5,7 +5,7 @@
       "side": "base",
       "source": "2b58651ed15061b7bad06db64752af5fe7db69665efa0520f491e08ffe7a78f3",
       "gpu": "NVIDIA H200",
-      "uuid": "sha256:d369580f1acec5f4f583508dbf3ffbaba4f1c94a9ce59f140ec1079a8722e808",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
       "student": [
         "thinkingmachines/Inkling-2-Mini",
         "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
@@ -21,58 +21,58 @@
       "initial": "f48f751420a1d3071431609a8e5a3918420e88d6f8388f2c2a081806640c31cc",
       "final": "f2113d2d1cca52c9e55660f81a80f408be473a8d70fa23f0ca89467ebe4a72af",
       "warmup": {
-        "seconds": 4.163785065999946,
-        "peak_bytes": 119115772928,
+        "seconds": 4.145063972000003,
+        "peak_bytes": 119111316480,
         "loss": 0.49640876054763794,
         "grad_norm": 10.974075317382812,
         "gradients": "2438f7cfbe3a23db2e4c9c9634c7edefc243c9e4b774ae60ba6c71dd1298ccee"
       },
       "steps": [
         {
-          "seconds": 3.4038917240000046,
-          "peak_bytes": 119195630080,
+          "seconds": 3.392224384999963,
+          "peak_bytes": 119191697920,
           "loss": 1.1608482599258423,
           "grad_norm": 11.9332914352417,
           "gradients": "329a322e46dcd3055099138f9769bf7c8f958338331c682f49f333cc18f79446"
         },
         {
-          "seconds": 3.403499813000053,
-          "peak_bytes": 119195631104,
+          "seconds": 3.3911510859999794,
+          "peak_bytes": 119192223232,
           "loss": 0.433747798204422,
           "grad_norm": 6.526864528656006,
           "gradients": "ec1bbc433b2cc3d08c7f29c7f88670997049bcbff595d4bcb9bac8824a38bab3"
         },
         {
-          "seconds": 3.405405743000074,
-          "peak_bytes": 119196680704,
+          "seconds": 3.3935914090000097,
+          "peak_bytes": 119191175680,
           "loss": 0.3656402826309204,
           "grad_norm": 7.232856750488281,
           "gradients": "150cae7ccfa720468457358f74043c404aa0461a173963972a0ff3470d2b3324"
         },
         {
-          "seconds": 3.4040308979999736,
-          "peak_bytes": 119195633152,
+          "seconds": 3.3978521500000056,
+          "peak_bytes": 119192225280,
           "loss": 0.4126061797142029,
           "grad_norm": 4.782779216766357,
           "gradients": "72ebf77b4c39b5d698c5bac18fc950aac2dd86b4d6ff024e144a6c724567c610"
         },
         {
-          "seconds": 3.4047123049999755,
-          "peak_bytes": 119197207040,
+          "seconds": 3.3937070629999653,
+          "peak_bytes": 119192226304,
           "loss": 0.4802808165550232,
           "grad_norm": 3.5214407444000244,
           "gradients": "f2fac171b255d8fde009e4b880338259070d46e1da141a6c401ac787906c0fd0"
         }
       ],
-      "seconds": 3.4043080966000163,
-      "peak_bytes": 119197207040,
-      "launch_seconds": 66.73846051700002
+      "seconds": 3.3937052185999845,
+      "peak_bytes": 119192226304,
+      "launch_seconds": 67.006879094
     },
     {
       "side": "head",
-      "source": "9eb21b08a9a493565e3da81e5be24c82b496731a20a9fcf0d96746dc20cc95f6",
+      "source": "371930912a6bdf1e894ab09f92cfba5899b932c78e9f295f94351717215a06a9",
       "gpu": "NVIDIA H200",
-      "uuid": "sha256:d369580f1acec5f4f583508dbf3ffbaba4f1c94a9ce59f140ec1079a8722e808",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
       "student": [
         "thinkingmachines/Inkling-2-Mini",
         "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
@@ -88,58 +88,58 @@
       "initial": "f48f751420a1d3071431609a8e5a3918420e88d6f8388f2c2a081806640c31cc",
       "final": "f2113d2d1cca52c9e55660f81a80f408be473a8d70fa23f0ca89467ebe4a72af",
       "warmup": {
-        "seconds": 4.115059025000164,
-        "peak_bytes": 118483748864,
+        "seconds": 4.129132851999998,
+        "peak_bytes": 69563746304,
         "loss": 0.49640876054763794,
         "grad_norm": 10.974075317382812,
         "gradients": "2438f7cfbe3a23db2e4c9c9634c7edefc243c9e4b774ae60ba6c71dd1298ccee"
       },
       "steps": [
         {
-          "seconds": 3.346908206999842,
-          "peak_bytes": 118666907648,
+          "seconds": 3.3590100540000094,
+          "peak_bytes": 69746577408,
           "loss": 1.1608482599258423,
           "grad_norm": 11.9332914352417,
           "gradients": "329a322e46dcd3055099138f9769bf7c8f958338331c682f49f333cc18f79446"
         },
         {
-          "seconds": 3.3463724880000427,
-          "peak_bytes": 118667695104,
+          "seconds": 3.3568267669999727,
+          "peak_bytes": 69746578432,
           "loss": 0.433747798204422,
           "grad_norm": 6.526864528656006,
           "gradients": "ec1bbc433b2cc3d08c7f29c7f88670997049bcbff595d4bcb9bac8824a38bab3"
         },
         {
-          "seconds": 3.3465996340000856,
-          "peak_bytes": 118668220416,
+          "seconds": 3.3593735829999787,
+          "peak_bytes": 69746186240,
           "loss": 0.3656402826309204,
           "grad_norm": 7.232856750488281,
           "gradients": "150cae7ccfa720468457358f74043c404aa0461a173963972a0ff3470d2b3324"
         },
         {
-          "seconds": 3.3469154629999593,
-          "peak_bytes": 118668221440,
+          "seconds": 3.358359211999982,
+          "peak_bytes": 69747629056,
           "loss": 0.4126061797142029,
           "grad_norm": 4.782779216766357,
           "gradients": "72ebf77b4c39b5d698c5bac18fc950aac2dd86b4d6ff024e144a6c724567c610"
         },
         {
-          "seconds": 3.3465338050000355,
-          "peak_bytes": 118667698176,
+          "seconds": 3.359503397000026,
+          "peak_bytes": 69747761152,
           "loss": 0.4802808165550232,
           "grad_norm": 3.5214407444000244,
           "gradients": "f2fac171b255d8fde009e4b880338259070d46e1da141a6c401ac787906c0fd0"
         }
       ],
-      "seconds": 3.3466659193999932,
-      "peak_bytes": 118668221440,
-      "launch_seconds": 64.50621910199993
+      "seconds": 3.3586146025999937,
+      "peak_bytes": 69747761152,
+      "launch_seconds": 69.15718246099999
     },
     {
       "side": "head",
-      "source": "9eb21b08a9a493565e3da81e5be24c82b496731a20a9fcf0d96746dc20cc95f6",
+      "source": "371930912a6bdf1e894ab09f92cfba5899b932c78e9f295f94351717215a06a9",
       "gpu": "NVIDIA H200",
-      "uuid": "sha256:d369580f1acec5f4f583508dbf3ffbaba4f1c94a9ce59f140ec1079a8722e808",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
       "student": [
         "thinkingmachines/Inkling-2-Mini",
         "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
@@ -155,58 +155,58 @@
       "initial": "f48f751420a1d3071431609a8e5a3918420e88d6f8388f2c2a081806640c31cc",
       "final": "f2113d2d1cca52c9e55660f81a80f408be473a8d70fa23f0ca89467ebe4a72af",
       "warmup": {
-        "seconds": 4.127211502999899,
-        "peak_bytes": 118485354496,
+        "seconds": 4.202371619000019,
+        "peak_bytes": 69562337280,
         "loss": 0.49640876054763794,
         "grad_norm": 10.974075317382812,
         "gradients": "2438f7cfbe3a23db2e4c9c9634c7edefc243c9e4b774ae60ba6c71dd1298ccee"
       },
       "steps": [
         {
-          "seconds": 3.350040182999919,
-          "peak_bytes": 118667988992,
+          "seconds": 3.3594060890000037,
+          "peak_bytes": 69744775168,
           "loss": 1.1608482599258423,
           "grad_norm": 11.9332914352417,
           "gradients": "329a322e46dcd3055099138f9769bf7c8f958338331c682f49f333cc18f79446"
         },
         {
-          "seconds": 3.3490795989998787,
-          "peak_bytes": 118667990016,
+          "seconds": 3.358779561999995,
+          "peak_bytes": 69745300480,
           "loss": 0.433747798204422,
           "grad_norm": 6.526864528656006,
           "gradients": "ec1bbc433b2cc3d08c7f29c7f88670997049bcbff595d4bcb9bac8824a38bab3"
         },
         {
-          "seconds": 3.348860982000133,
-          "peak_bytes": 118669039616,
+          "seconds": 3.359854824000024,
+          "peak_bytes": 69745301504,
           "loss": 0.3656402826309204,
           "grad_norm": 7.232856750488281,
           "gradients": "150cae7ccfa720468457358f74043c404aa0461a173963972a0ff3470d2b3324"
         },
         {
-          "seconds": 3.349247394000031,
-          "peak_bytes": 118670089216,
+          "seconds": 3.360416009000005,
+          "peak_bytes": 69745826816,
           "loss": 0.4126061797142029,
           "grad_norm": 4.782779216766357,
           "gradients": "72ebf77b4c39b5d698c5bac18fc950aac2dd86b4d6ff024e144a6c724567c610"
         },
         {
-          "seconds": 3.348928046999845,
-          "peak_bytes": 118669041664,
+          "seconds": 3.359070036999981,
+          "peak_bytes": 69745827840,
           "loss": 0.4802808165550232,
           "grad_norm": 3.5214407444000244,
           "gradients": "f2fac171b255d8fde009e4b880338259070d46e1da141a6c401ac787906c0fd0"
         }
       ],
-      "seconds": 3.3492312409999614,
-      "peak_bytes": 118670089216,
-      "launch_seconds": 65.30601762799984
+      "seconds": 3.3595053042000016,
+      "peak_bytes": 69745827840,
+      "launch_seconds": 68.01858756399997
     },
     {
       "side": "base",
       "source": "2b58651ed15061b7bad06db64752af5fe7db69665efa0520f491e08ffe7a78f3",
       "gpu": "NVIDIA H200",
-      "uuid": "sha256:d369580f1acec5f4f583508dbf3ffbaba4f1c94a9ce59f140ec1079a8722e808",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
       "student": [
         "thinkingmachines/Inkling-2-Mini",
         "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
@@ -222,58 +222,58 @@
       "initial": "f48f751420a1d3071431609a8e5a3918420e88d6f8388f2c2a081806640c31cc",
       "final": "f2113d2d1cca52c9e55660f81a80f408be473a8d70fa23f0ca89467ebe4a72af",
       "warmup": {
-        "seconds": 4.146083585000042,
-        "peak_bytes": 119115936768,
+        "seconds": 4.19853114,
+        "peak_bytes": 119112922112,
         "loss": 0.49640876054763794,
         "grad_norm": 10.974075317382812,
         "gradients": "2438f7cfbe3a23db2e4c9c9634c7edefc243c9e4b774ae60ba6c71dd1298ccee"
       },
       "steps": [
         {
-          "seconds": 3.404528908999964,
-          "peak_bytes": 119196580352,
+          "seconds": 3.403608922999979,
+          "peak_bytes": 119193565696,
           "loss": 1.1608482599258423,
           "grad_norm": 11.9332914352417,
           "gradients": "329a322e46dcd3055099138f9769bf7c8f958338331c682f49f333cc18f79446"
         },
         {
-          "seconds": 3.404685999000094,
-          "peak_bytes": 119195532800,
+          "seconds": 3.4023606940000946,
+          "peak_bytes": 119192780288,
           "loss": 0.433747798204422,
           "grad_norm": 6.526864528656006,
           "gradients": "ec1bbc433b2cc3d08c7f29c7f88670997049bcbff595d4bcb9bac8824a38bab3"
         },
         {
-          "seconds": 3.405071354000029,
-          "peak_bytes": 119196320256,
+          "seconds": 3.4030339010000716,
+          "peak_bytes": 119193829888,
           "loss": 0.3656402826309204,
           "grad_norm": 7.232856750488281,
           "gradients": "150cae7ccfa720468457358f74043c404aa0461a173963972a0ff3470d2b3324"
         },
         {
-          "seconds": 3.405329443000028,
-          "peak_bytes": 119195534848,
+          "seconds": 3.402223051000078,
+          "peak_bytes": 119193568768,
           "loss": 0.4126061797142029,
           "grad_norm": 4.782779216766357,
           "gradients": "72ebf77b4c39b5d698c5bac18fc950aac2dd86b4d6ff024e144a6c724567c610"
         },
         {
-          "seconds": 3.403719049000074,
-          "peak_bytes": 119196060160,
+          "seconds": 3.4030546550000054,
+          "peak_bytes": 119192783360,
           "loss": 0.4802808165550232,
           "grad_norm": 3.5214407444000244,
           "gradients": "f2fac171b255d8fde009e4b880338259070d46e1da141a6c401ac787906c0fd0"
         }
       ],
-      "seconds": 3.4046669508000376,
-      "peak_bytes": 119196580352,
-      "launch_seconds": 65.60017880099986
+      "seconds": 3.402856244800046,
+      "peak_bytes": 119193829888,
+      "launch_seconds": 67.45448543800006
     },
     {
       "side": "base",
       "source": "2b58651ed15061b7bad06db64752af5fe7db69665efa0520f491e08ffe7a78f3",
       "gpu": "NVIDIA H200",
-      "uuid": "sha256:d369580f1acec5f4f583508dbf3ffbaba4f1c94a9ce59f140ec1079a8722e808",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
       "student": [
         "thinkingmachines/Inkling-2-Mini",
         "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
@@ -289,58 +289,58 @@
       "initial": "f48f751420a1d3071431609a8e5a3918420e88d6f8388f2c2a081806640c31cc",
       "final": "f2113d2d1cca52c9e55660f81a80f408be473a8d70fa23f0ca89467ebe4a72af",
       "warmup": {
-        "seconds": 4.162505997000153,
-        "peak_bytes": 119113741312,
+        "seconds": 4.207790012000032,
+        "peak_bytes": 119113020416,
         "loss": 0.49640876054763794,
         "grad_norm": 10.974075317382812,
         "gradients": "2438f7cfbe3a23db2e4c9c9634c7edefc243c9e4b774ae60ba6c71dd1298ccee"
       },
       "steps": [
         {
-          "seconds": 3.391825721000032,
-          "peak_bytes": 119193598464,
+          "seconds": 3.402745794999987,
+          "peak_bytes": 119192877568,
           "loss": 1.1608482599258423,
           "grad_norm": 11.9332914352417,
           "gradients": "329a322e46dcd3055099138f9769bf7c8f958338331c682f49f333cc18f79446"
         },
         {
-          "seconds": 3.3923726010000337,
-          "peak_bytes": 119193599488,
+          "seconds": 3.4015710420000005,
+          "peak_bytes": 119192878592,
           "loss": 0.433747798204422,
           "grad_norm": 6.526864528656006,
           "gradients": "ec1bbc433b2cc3d08c7f29c7f88670997049bcbff595d4bcb9bac8824a38bab3"
         },
         {
-          "seconds": 3.393670747999977,
-          "peak_bytes": 119193600512,
+          "seconds": 3.4034904569999753,
+          "peak_bytes": 119192879616,
           "loss": 0.3656402826309204,
           "grad_norm": 7.232856750488281,
           "gradients": "150cae7ccfa720468457358f74043c404aa0461a173963972a0ff3470d2b3324"
         },
         {
-          "seconds": 3.3930227399998785,
-          "peak_bytes": 119193601536,
+          "seconds": 3.4027735660000644,
+          "peak_bytes": 119194977792,
           "loss": 0.4126061797142029,
           "grad_norm": 4.782779216766357,
           "gradients": "72ebf77b4c39b5d698c5bac18fc950aac2dd86b4d6ff024e144a6c724567c610"
         },
         {
-          "seconds": 3.3920197789998383,
-          "peak_bytes": 119194651136,
+          "seconds": 3.4015060419999372,
+          "peak_bytes": 119193930240,
           "loss": 0.4802808165550232,
           "grad_norm": 3.5214407444000244,
           "gradients": "f2fac171b255d8fde009e4b880338259070d46e1da141a6c401ac787906c0fd0"
         }
       ],
-      "seconds": 3.3925823177999517,
-      "peak_bytes": 119194651136,
-      "launch_seconds": 66.71107659699987
+      "seconds": 3.402417380399993,
+      "peak_bytes": 119194977792,
+      "launch_seconds": 68.68048138200004
     },
     {
       "side": "head",
-      "source": "9eb21b08a9a493565e3da81e5be24c82b496731a20a9fcf0d96746dc20cc95f6",
+      "source": "371930912a6bdf1e894ab09f92cfba5899b932c78e9f295f94351717215a06a9",
       "gpu": "NVIDIA H200",
-      "uuid": "sha256:d369580f1acec5f4f583508dbf3ffbaba4f1c94a9ce59f140ec1079a8722e808",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
       "student": [
         "thinkingmachines/Inkling-2-Mini",
         "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
@@ -356,62 +356,62 @@
       "initial": "f48f751420a1d3071431609a8e5a3918420e88d6f8388f2c2a081806640c31cc",
       "final": "f2113d2d1cca52c9e55660f81a80f408be473a8d70fa23f0ca89467ebe4a72af",
       "warmup": {
-        "seconds": 4.123906933999933,
-        "peak_bytes": 118482143232,
+        "seconds": 4.11963609999998,
+        "peak_bytes": 69559945216,
         "loss": 0.49640876054763794,
         "grad_norm": 10.974075317382812,
         "gradients": "2438f7cfbe3a23db2e4c9c9634c7edefc243c9e4b774ae60ba6c71dd1298ccee"
       },
       "steps": [
         {
-          "seconds": 3.3608921519999058,
-          "peak_bytes": 118666350592,
+          "seconds": 3.3601927910000313,
+          "peak_bytes": 69742579712,
           "loss": 1.1608482599258423,
           "grad_norm": 11.9332914352417,
           "gradients": "329a322e46dcd3055099138f9769bf7c8f958338331c682f49f333cc18f79446"
         },
         {
-          "seconds": 3.3608783160000257,
-          "peak_bytes": 118667400192,
+          "seconds": 3.3588559490000307,
+          "peak_bytes": 69743105024,
           "loss": 0.433747798204422,
           "grad_norm": 6.526864528656006,
           "gradients": "ec1bbc433b2cc3d08c7f29c7f88670997049bcbff595d4bcb9bac8824a38bab3"
         },
         {
-          "seconds": 3.360697433000041,
-          "peak_bytes": 118664779776,
+          "seconds": 3.359646135000048,
+          "peak_bytes": 69742909440,
           "loss": 0.3656402826309204,
           "grad_norm": 7.232856750488281,
           "gradients": "150cae7ccfa720468457358f74043c404aa0461a173963972a0ff3470d2b3324"
         },
         {
-          "seconds": 3.360790358000031,
-          "peak_bytes": 118665829376,
+          "seconds": 3.360698624000065,
+          "peak_bytes": 69743631360,
           "loss": 0.4126061797142029,
           "grad_norm": 4.782779216766357,
           "gradients": "72ebf77b4c39b5d698c5bac18fc950aac2dd86b4d6ff024e144a6c724567c610"
         },
         {
-          "seconds": 3.3604746089999935,
-          "peak_bytes": 118666354688,
+          "seconds": 3.358788390999962,
+          "peak_bytes": 69743632384,
           "loss": 0.4802808165550232,
           "grad_norm": 3.5214407444000244,
           "gradients": "f2fac171b255d8fde009e4b880338259070d46e1da141a6c401ac787906c0fd0"
         }
       ],
-      "seconds": 3.3607465735999993,
-      "peak_bytes": 118667400192,
-      "launch_seconds": 64.27092683000001
+      "seconds": 3.3596363780000273,
+      "peak_bytes": 69743632384,
+      "launch_seconds": 65.21118681600001
     }
   ],
   "medians": {
     "base": {
-      "seconds": 3.4043080966000163,
-      "peak_bytes": 119196580352
+      "seconds": 3.402417380399993,
+      "peak_bytes": 119193829888
     },
     "head": {
-      "seconds": 3.3492312409999614,
-      "peak_bytes": 118668221440
+      "seconds": 3.3595053042000016,
+      "peak_bytes": 69745827840
     }
   }
 }
