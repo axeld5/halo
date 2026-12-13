@@ -1,0 +1,10 @@
+policy,status,floor,decisions,combat,end_turn,end_with_play_available,potion_uses_in_combat
+parent,defeat,15,185,150,29,1,0
+sol,defeat,8,87,69,2,2,2
+deepseek,defeat,5,27,15,0,0,1
+glm,defeat,2,17,13,3,3,0
+opus,defeat,9,97,76,5,0,2
+gemini,defeat,9,128,106,21,2,3
+sol-low,defeat,8,73,56,0,0,1
+astra63,defeat,8,71,52,10,0,2
+sol62,defeat,8,60,43,1,1,1
