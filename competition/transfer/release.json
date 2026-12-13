@@ -1,22 +1,22 @@
 {
   "model": {
-    "repo_id": "Qwen/Qwen3-4B",
-    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+    "repo_id": "Qwen/Qwen3-14B",
+    "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18"
   },
   "dataset": {
-    "repo_id": "axel-darmouni/ascension-transfer-512",
-    "revision": "9fbe65a430a7e19e81749c3421e8fce65c8fe526",
+    "repo_id": "axel-darmouni/ascension-transfer-16k",
+    "revision": "6b311a1724784be780ed7bd48e5c855385028704",
     "sha256": {
-      "train.jsonl": "76fb4730dc06b882b521e0320747ef55ff11a542564322a197ebe847b743ce99",
+      "train.jsonl": "93803434e23ff1773ff4f458e4d9a3fa15f98fd6591ead7d0a08b97faba38545",
       "dev.jsonl": "a7e8006605f2ee598376560f7efcff0c3d9888712d0ff8aa4b63b7bd17e06579"
     }
   },
   "adapter": {
-    "repo_id": "axel-darmouni/ascension-qwen-kl512",
-    "revision": "bd5c6e5c52a0859869fe781c95637fe53b148e5c",
+    "repo_id": "axel-darmouni/ascension-qwen3-14b-kl16k",
+    "revision": "6cda7dfd5db3c46ed5ace08d86e2ae7e255bd518",
     "sha256": {
-      "adapter_config.json": "b219d988bc76719c7df3e112aca70ffe7c929c263d82d2a91ec93401332808cc",
-      "adapter_model.safetensors": "c82fcc500cb6ac99e5957cfd9d77fb9a7dd67ba05bf046a27643b00355511426"
+      "adapter_config.json": "5f59aab13f47b0b14f31fb92fc155fa76497f394d4cfc6ed9ef618f37b26efd4",
+      "adapter_model.safetensors": "e32929cfbb2a0013456e11ee1e28aed848e1b90af508e4a43170e280e0d96ce3"
     }
   },
   "train_args": [
@@ -28,9 +28,9 @@
     "--lr",
     "0.0001",
     "--batch-size",
-    "1",
-    "--grad-accum",
     "8",
+    "--grad-accum",
+    "1",
     "--eval-batch-size",
     "1",
     "--seed",
@@ -45,11 +45,11 @@
     "--torch-dtype",
     "bfloat16",
     "--max-prompt-length",
-    "1024",
+    "1152",
     "--skip-dataset-loss",
     "--save-decisions",
     "--eval-every-steps",
-    "32",
+    "500",
     "--action-loss-weight",
     "1"
   ]

@@ -165,7 +165,7 @@ def train_halo(
         order.update(struct.pack(f"<{len(indices)}I", *indices))
         collated += len(indices)
         selected = [examples[i] for i in indices]
-        if model.config.model_type in {"gemma4", "llama"}:
+        if model.config.model_type in {"gemma4", "llama", "qwen3"}:
             return gemma_training_batch(selected, pad_id)
         return collate_examples(selected, pad_id, "cpu")
 

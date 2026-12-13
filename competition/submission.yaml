@@ -1,8 +1,8 @@
 schema: 1
 track: ft-hf
 partner_tracks: []
-title: Ascension | Qwen/Qwen3-4B learns Ironclad decisions
-description: Distill AlphaDefect action probabilities into an attention LoRA with full-vocabulary normalization in Halo. Constrain decoding to legal actions at evaluation.
+title: Ascension | Qwen/Qwen3-14B learns Ironclad decisions
+description: Distill AlphaDefect probabilities into a LoRA adapter through Halo and score constrained legal choices.
 base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 run:
   command: |-
@@ -13,8 +13,8 @@ run:
     root = Path.cwd()
     with tempfile.TemporaryDirectory() as work:
         if not (root / "competition/transfer/run.py").exists():
-            source = hf_hub_download("axel-darmouni/ascension-transfer", "qwen.zip", repo_type="space", revision="57383616ce2f625848195aa075345415fcd778c9", token=False)
-            if hashlib.sha256(Path(source).read_bytes()).hexdigest() != "2d02f1d676debc8edfa976ca8807e30ec955d515f2a751fd17de72d7a333add5":
+            source = hf_hub_download("axel-darmouni/ascension-transfer", "q14-release.zip", repo_type="space", revision="0ffc2ae6f5d673573ef063fd9cec26b843dcb340", token=False)
+            if hashlib.sha256(Path(source).read_bytes()).hexdigest() != "be03030ed9ecd9850691ec54a2abbcbb89e3fd6727183136058da012549c1e1e":
                 raise ValueError("Unexpected evaluation source")
             root = Path(work)
             with zipfile.ZipFile(source) as archive:
@@ -28,12 +28,13 @@ run:
 result:
   metric: Top-1 teacher agreement
   unit: fraction
-  baseline: 0.28125
-  value: 0.36328125
+  baseline: 0.34765625
+  value: 0.58984375
   repeats: 3
   seed: 42
-  conditions: 256 development decisions on eight roots. Constrained greedy, BF16, batch one. One training seed. Repeats are
-    evaluation runs.
+  conditions: 256 development decisions on eight game roots. BF16 constrained greedy decoding, batch one. One training seed.
+    One pass over 16,000 decisions. Among six dense sizes, 14B had the most development matches. The 32B model had the lowest
+    mean KL.
   points: []
 optimization:
   category: ''
@@ -42,16 +43,16 @@ optimization:
   dataset_reason: ''
   post: ''
 finetune:
-  checkpoint: https://huggingface.co/axel-darmouni/ascension-qwen-kl512
+  checkpoint: https://huggingface.co/axel-darmouni/ascension-qwen3-14b-kl16k
   recipe: competition/transfer/release.json
   command: python -m competition.transfer.run train
-  dataset: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-512
+  dataset: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-16k
   dataset_code: competition/transfer/rebuild.py
   generated_with:
   - 'AlphaDefect: ironclad_ema_v24782.pt'
   - 'Google: gemma-4-E2B-it with Ascension student adapter'
   eval_command: python -m competition.transfer.run eval
-  eval_data: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-512/resolve/9fbe65a430a7e19e81749c3421e8fce65c8fe526/dev.jsonl
+  eval_data: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-16k/resolve/6b311a1724784be780ed7bd48e5c855385028704/dev.jsonl
   post: ''
 partner:
   used: ''
@@ -67,6 +68,7 @@ builds_on:
 - Ascension Ironclad 180k data https://huggingface.co/datasets/axel-darmouni/ascension-ironclad-180k/tree/cbd1ae235b0f56dfcec80571cea4e71c7d8b8b5d
 - Google Gemma https://huggingface.co/google/gemma-4-E2B-it/tree/4adf15748de9e1a0097b6274cee9e15836c41c37
 - Thinking Machines Inkling tokenizer https://huggingface.co/thinkingmachines/Inkling-2-Mini/tree/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9
+- Qwen/Qwen3-14B https://huggingface.co/Qwen/Qwen3-14B/tree/40c069824f4251a91eefaf281ebe4c544efd3e18
 writeup: https://huggingface.co/spaces/axel-darmouni/ascension-transfer
 artifacts:
 - competition/transfer/results.json
@@ -79,13 +81,14 @@ agents:
   model: Gemini 4 Neon High
 - name: Claude Code
   model: Claude Opus 5.5
-notes: Three deterministic paired evaluations of one adapter on H200. Training used one Hyperbolic H200. The base checkout
-  downloads a hash-verified copy of the evaluation source from the writeup Space.
+notes: Three paired evaluations of one adapter on a Hyperbolic H200 with cached base weights. On unmodified Halo the command
+  downloads a hash-verified evaluator. One pass over 16,000 decisions. Among six dense sizes, 14B had the most development
+  matches. The 32B model had the lowest mean KL.
 limitations: Development panel of narrow menus on eight game roots. Multiple decisions per game. No claim about fresh gameplay
   or general capabilities.
 extra:
-  model: "Qwen/Qwen3-4B"
-  model_revision: "1cfa9a7208912126459214e8b04321603b3df60c"
-  dataset_revision: "9fbe65a430a7e19e81749c3421e8fce65c8fe526"
-  adapter_revision: "bd5c6e5c52a0859869fe781c95637fe53b148e5c"
+  model: "Qwen/Qwen3-14B"
   training_hardware: "Hyperbolic H200"
+  model_revision: "40c069824f4251a91eefaf281ebe4c544efd3e18"
+  adapter_revision: "6cda7dfd5db3c46ed5ace08d86e2ae7e255bd518"
+  dataset_revision: "6b311a1724784be780ed7bd48e5c855385028704"

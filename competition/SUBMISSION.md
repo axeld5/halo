@@ -1,21 +1,16 @@
-# Ascension | Qwen/Qwen3-4B
+# Ascension · ft-hf
 
-`ft-hf` · Team lead: @axeld5 · Public branch [`submission/ft-hf`](https://github.com/axeld5/halo/tree/submission/ft-hf)
+Team lead: @axeld5 · Public branch [submission/ft-hf](https://github.com/axeld5/halo/tree/submission/ft-hf)
 
-We used Halo to train a LoRA against AlphaDefect’s distribution over legal Ironclad actions. Each prompt contains an observation and a numbered menu. Training normalized token probabilities over the full vocabulary. At evaluation, we restricted decoding to legal actions.
+We used Halo to distill AlphaDefect's legal-action probabilities into a Qwen/Qwen3-14B LoRA adapter. The student sees a compact Ironclad observation and chooses from a numbered menu.
 
-**Top-1 teacher agreement rose from 0.28125 to 0.36328125** on 256 development decisions from eight game roots. Three deterministic paired evaluations used one H200, BF16 and batch size one. Training used one Hyperbolic H200. The small-menu panel informed development and cannot establish win rates or generalization to fresh games.
+Top-choice agreement rose from **0.34765625 to 0.58984375** on 256 development choices from eight games. Three paired H200 evaluations used constrained greedy decoding at batch one with BF16 weights. One pass over 16,000 decisions. Among six dense sizes, 14B had the most development matches. The 32B model had the lowest mean KL.
 
-Run from the checkout root in Halo’s public image. The manifest also supports the unmodified base checkout.
+Run `python -m competition.transfer.run eval` in the Halo image. The [manifest](submission.yaml) includes the command for the unchanged Halo checkout. [Recipe](transfer/README.md) · [Data](transfer/DATA.md) · [Results](transfer/results.json) · [Writeup](https://huggingface.co/spaces/axel-darmouni/ascension-transfer)
 
-```bash
-python -m competition.transfer.run eval
-```
-
-[Recipe and training](transfer/README.md) · [Data reconstruction](transfer/DATA.md) · [Measurements](transfer/results.json) · [Writeup](https://huggingface.co/spaces/axel-darmouni/ascension-transfer)
-
-We used Qwen/Qwen3-4B, Halo, AlphaDefect, Gemma student trajectories and observations from Mega Crit's Slay the Spire 2. The manifest lists versions and credits. The engine is required to collect fresh positions.
+These repeated evaluations of one training seed measure imitation on a reused panel. Gameplay and general capability retention remain open. We reuse Gemma student observations, AlphaDefect labels and Mega Crit's Slay the Spire 2 environment. See the manifest for credits.
 
 ## Acknowledgment
+
 
 - Rules read and accepted by: @axeld5, 2026-12-11

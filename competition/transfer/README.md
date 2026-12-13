@@ -1,69 +1,16 @@
-# Ascension · Qwen3 matched transfer
+# Ascension · Qwen/Qwen3-14B
 
-White Circle Halo Competition · `ft-hf`
+White Circle Halo Competition · ft-hf · Team lead: @axeld5
 
-Team lead: @axeld5
+One pass over 16,000 decisions. Among six dense sizes, 14B had the most development matches. The 32B model had the lowest mean KL.
 
-We use [AlphaDefect](https://github.com/hmty-CHEN/AlphaDefect-Public)
-`ironclad_ema_v24782.pt` probabilities over legal actions in Slay the Spire 2
-v0.114.0. The student reads a compact Ironclad Ascension 10 observation
-and returns a decimal action ID from the ordered menu. Training uses
-512 decisions from 381 roots. The 256 fixed development decisions come
-from eight separate roots. These scores measure imitation on a selected
-panel. They do not measure wins or survival.
-
-Qwen3 uses its non-thinking prompt for numeric answers. The pinned chat
-template includes an empty thinking block before the action. The scorer
-uses the full reference output head. The exact model size and revision
-come from the model entry in [release.json](release.json).
-
-## Paired development evaluation
-
-Run from the checkout root in the public Halo 1.3.1 image on one GPU.
-[Release metadata](release.json) specifies the base, adapter, dataset and
-training arguments. The runner requires immutable Hub revisions and
-SHA-256 digests before downloading the release inputs.
+The [recipe](release.json) pins the model, public split, portable adapter and training arguments. Run from the checkout root inside Halo 1.3.1 on one H200. Choose scratch outside the checkout with enough free space for the training checkpoints.
 
 ```bash
 python -m competition.transfer.run eval
+python -m competition.transfer.run train --scratch /scratch
 ```
 
-The scorer loads the pinned base independently for each arm and checks
-that the portable adapter names that exact model and revision. Both arms
-use BF16, seed 42, batch size one and greedy constrained replies. Compare
-top-choice agreement, mean teacher probability regret, legal-action KL
-and scoring coverage in `summary.json`. Inspect the paired predictions in
-`base.jsonl` and `adapter.jsonl`.
+The first command scores the public adapter. The second trains from the pinned base. The runner prints its temporary directory. Evaluation uses legal constrained greedy action IDs over compact Ironclad observations. Full-vocabulary soft-target training falls back to hard labels for unsupported menus. [Measurements](results.json) are repeated reloads on the same development positions. [Data reconstruction](DATA.md) checks both files against their SHA-256 digests.
 
-The command uses anonymous Hub downloads and requires no game engine.
-Keep the reusable Hub cache outside the checkout. The command prints
-the path of its new temporary directory. To place outputs on a different
-volume, pass `--scratch` with an existing directory outside the checkout.
-
-## Training
-
-```bash
-python -m competition.transfer.run train
-```
-
-Halo's distributed SFT trainer runs the KL objective through
-`spire_halo.scripts.colab_canary`. The recipe uses rank 16 and alpha 32
-on the attention query, key, value and output projections. One epoch
-uses microbatch one, eight accumulation steps, 64 optimizer updates,
-initial learning rate 0.0001 and a 1,024-token prompt budget. The driver
-scores the base, evaluates every 32 steps, then reloads the new adapter.
-See `training/canary_summary.json`, the saved adapter and decision logs
-under the printed output directory.
-
-## Offline checks
-
-See [data reconstruction](DATA.md) for the frozen input versions and
-the optional joint tokenizer check. Given the 180k and matched dataset
-snapshots, a fresh output directory and the portable adapter directory,
-run the following commands without a GPU.
-
-```bash
-python -m competition.transfer.rebuild "$RELEASE_180K" "$TRANSFER/source/students.jsonl.gz" "$REBUILT"
-python -m competition.transfer.run verify "$REBUILT" "$ADAPTER"
-python -m pytest -q competition/transfer/test_run.py
-```
+[Public adapter](https://huggingface.co/axel-darmouni/ascension-qwen3-14b-kl16k) · [Dataset](https://huggingface.co/datasets/axel-darmouni/ascension-transfer-16k) · [Report](https://huggingface.co/spaces/axel-darmouni/ascension-transfer)
