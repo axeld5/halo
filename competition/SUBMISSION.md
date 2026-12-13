@@ -1,10 +1,20 @@
 # Ascension | openai/gpt-oss-20b
 
-Private inference study for `ft-gpt-oss` · Team lead: @axeld5
+`ft-gpt-oss` · Team lead: @axeld5 · Public branch [`submission/ft-gpt-oss`](https://github.com/axeld5/halo/tree/submission/ft-gpt-oss)
 
-GPT-OSS needs the Harmony final channel before a numeric reply. We cache token IDs for repeated menu entries at that boundary. See [training notes](../spire_halo/TRAINING.md). Compare the candidate and reference on the same ordered batches before using a faster path in transfer experiments.
+We used Halo to train a LoRA against AlphaDefect’s distribution over legal Ironclad actions. Each prompt contains an observation and a numbered menu. Restricting the objective to legal replies lets the model learn which alternatives the specialist considers plausible.
 
-This branch has no public submission, verified score or reproduction command yet. The inherited Gemma experiments in `competition/ascension` describe the separate Gemma release. Shared code builds on Halo, openai/gpt-oss-20b, AlphaDefect and Mega Crit’s game.
+**Top-1 teacher agreement rose from 0.28515625 to 0.44140625** on 256 development decisions from eight game roots. Three deterministic paired evaluations used one H200, BF16 and batch size one. Training used one Hyperbolic H200. The small-menu panel informed development and cannot establish win rates or generalization to fresh games.
+
+Run from the checkout root in the public Halo image.
+
+```bash
+python -m competition.transfer.run eval
+```
+
+[Recipe and training](transfer/README.md) · [Data reconstruction](transfer/DATA.md) · [Measurements](transfer/results.json) · [Writeup](https://huggingface.co/spaces/axel-darmouni/ascension-transfer)
+
+We used openai/gpt-oss-20b, Halo, AlphaDefect, Gemma student trajectories and observations from Mega Crit's Slay the Spire 2. The manifest lists versions and credits. The engine is required to collect fresh positions.
 
 ## Acknowledgment
 
