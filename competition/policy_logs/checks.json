@@ -6,5 +6,12 @@
       "32 passed, 9 skipped, 17 warnings in 18.01s",
       "801 passed, 4 skipped, 38 warnings, 4277 subtests passed in 444.71s"
     ]
+  },
+  {
+    "log_sha256": "4058eb8598f828bba600bd3cddbfcee09713345d66bcccc5068811e2ca4d7d85",
+    "ruff_passed": false,
+    "pytest": [
+      "45 passed, 17 warnings in 30.03s"
+    ]
   }
 ]

@@ -1,10 +1,10 @@
 schema: 1
-track: opt-hf
+track: opt-inkling
 partner_tracks: []
-title: Skipping masked prompts in Halo teacher distillation
+title: Skipping masked prompts in Inkling 2 Mini teacher distillation
 description: Skip fully masked leading loss chunks in full-logits teacher distillation. Slice both logits planes as views
   and restore only scalar losses before pooling.
-base_commit: f46dfdbb0bd1217101ed308fd449485d0602d01e
+base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 run:
   command: |
     CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=42 TOKENIZERS_PARALLELISM=false python -B -u - <<'PY'
@@ -20,40 +20,45 @@ run:
 
     import torch
     from datasets import Dataset
-    from peft import LoraConfig
-    from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
+    from peft import LoraConfig, PeftModel
+    from transformers import AutoModelForImageTextToText, AutoTokenizer, set_seed
 
-    STUDENT = "Qwen/Qwen3-0.6B", "c1899de289a04d12100db370d81485cdf75e47ca"
-    TEACHER = "Qwen/Qwen3-1.7B", "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
-    SEED, LENGTH, STEPS = 42, 4096, 5
+    STUDENT = "thinkingmachines/Inkling-2-Mini", "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
+    TEACHER = "axel-darmouni/ascension-inkling-kl512", "bb2999527eb7a96a9e73ee8c5eeca6df5f9466f6"
+    TARGETS = r".*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear"
+    SEED, LENGTH, STEPS = 42, 2048, 5
 
 
     def decision_rows(tokenizer):
-        """Fixed-width routing decisions. Keep the latest history, prompt header and complete answer."""
+        """Fixed-width game histories with a supervised action and both Inkling turn terminators."""
         rng = random.Random(SEED)
-        header = tokenizer.encode("<|im_start|>user\nRecent route costs in minutes\n", add_special_tokens=False)
         rows = []
         for _ in range(STEPS + 1):
-            history = "".join(f"{i}  {rng.sample(range(10, 99), 4)}\n" for i in range(400))
-            costs = rng.sample(range(10, 99), 4)
-            query = f"\nCurrent costs for routes 0 through 3 are {costs}. Reply with the cheapest route number."
-            prompt = tokenizer.apply_chat_template(
-                [{"role": "user", "content": query}], tokenize=False, add_generation_prompt=True, enable_thinking=False
-            )
-            suffix = tokenizer.encode(prompt.removeprefix("<|im_start|>user\n"), add_special_tokens=False)
-            answer = tokenizer.encode(str(costs.index(min(costs))) + tokenizer.eos_token, add_special_tokens=False)
-            width = LENGTH - len(header) - len(suffix) - len(answer)
-            ids = header + tokenizer.encode(history, add_special_tokens=False)[-width:] + suffix + answer
-            if len(ids) != LENGTH or len(answer) != 2:
+            history = "".join(f"Turn {i} damage {rng.randrange(1, 25)} block {rng.randrange(1, 15)}\n" for i in range(256))
+            damage = rng.sample(range(1, 25), 4)
+            menu = "\n".join(f"{i} Deal {value} damage" for i, value in enumerate(damage))
+            query = f"\nChoose the strongest attack. Reply with its action ID.\nactions:\n{menu}"
+            action = str(damage.index(max(damage)))
+            messages = [{"role": "user", "content": history + query}, {"role": "assistant", "content": action}]
+            text = tokenizer.apply_chat_template(messages, tokenize=False)
+            prefix, suffix = text.split(history)
+            answer = tokenizer.encode(action + "<|end_message|>" + tokenizer.eos_token, add_special_tokens=False)
+            head = tokenizer.encode(prefix, add_special_tokens=False)
+            tail = tokenizer.encode(suffix, add_special_tokens=False)
+            width = LENGTH - len(head) - len(tail)
+            ids = head + tokenizer.encode(history, add_special_tokens=False)[-width:] + tail
+            if len(ids) != LENGTH or len(answer) != 3 or ids[-3:] != answer:
                 raise ValueError("Unexpected decision or context length")
-            rows.append({"input_ids": ids, "attention_mask": [1] * LENGTH, "labels": [-100] * (LENGTH - 2) + answer})
+            rows.append({"input_ids": ids, "attention_mask": [1] * LENGTH, "labels": [-100] * (LENGTH - 3) + answer})
         return rows
 
 
-    def load_model(name, revision):
-        return AutoModelForCausalLM.from_pretrained(
-            name, revision=revision, dtype=torch.bfloat16, device_map={"": 0}, attn_implementation="sdpa", use_cache=False
+    def load_model():
+        model = AutoModelForImageTextToText.from_pretrained(
+            STUDENT[0], revision=STUDENT[1], dtype=torch.bfloat16, device_map={"": 0}, token=False
         )
+        model.config.get_text_config().use_cache = False
+        return model
 
 
     def digest(tensors):
@@ -71,18 +76,19 @@ run:
             raise RuntimeError(f"Imported Halo outside this checkout: {source}")
         set_seed(SEED)
         torch.use_deterministic_algorithms(True)
-        tokenizer = AutoTokenizer.from_pretrained(STUDENT[0], revision=STUDENT[1])
+        tokenizer = AutoTokenizer.from_pretrained(STUDENT[0], revision=STUDENT[1], token=False)
+        tokenizer.pad_token = "<|endoftext|>"
         rows = decision_rows(tokenizer)
+        teacher = PeftModel.from_pretrained(load_model(), TEACHER[0], revision=TEACHER[1], is_trainable=False, token=False)
+        teacher.eval().requires_grad_(False)
         trainer = td.DistributedTeacherDistillationTrainer(
-            student_model=load_model(*STUDENT),
-            teacher_model=load_model(*TEACHER),
+            student_model=load_model(),
+            teacher_model=teacher,
             processing_class=tokenizer,
-            teacher_tokenizer=AutoTokenizer.from_pretrained(TEACHER[0], revision=TEACHER[1]),
+            teacher_tokenizer=tokenizer,
             train_dataset=Dataset.from_list(rows),
             parallelism_config=ParallelismConfig(),
-            peft_config=LoraConfig(
-                r=16, lora_alpha=32, target_modules=["q_proj", "k_proj", "v_proj", "o_proj"], task_type="CAUSAL_LM"
-            ),
+            peft_config=LoraConfig(r=16, lora_alpha=32, target_modules=TARGETS, task_type="CAUSAL_LM"),
             args=TeacherDistillationConfig(
                 output_dir=output,
                 report_to="none",
@@ -98,11 +104,16 @@ run:
                 distill_temperature=1.0,
                 use_chunked_distillation_loss=False,
                 apply_hard_labels=False,
-                gradient_checkpointing=False,
+                gradient_checkpointing=True,
+                gradient_checkpointing_kwargs={"use_reentrant": True},
             ),
         )
         model = trainer.model.train()
+        # The manual step loop bypasses Trainer.train's checkpoint setup.
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": True})
         params = [p for p in model.parameters() if p.requires_grad]
+        if sum(p.numel() for p in params) != 7_716_864 or any(p.requires_grad for p in teacher.parameters()):
+            raise RuntimeError("Unexpected trainable student or teacher parameters")
         optimizer = torch.optim.AdamW(params, lr=1e-4)
         initial = digest(params)
         steps = []
@@ -160,30 +171,91 @@ run:
   config: competition/policy_benchmark/measure.py
   gpus: 1
   hardware: H200
-  minutes: 1
+  minutes: 2
 result:
   metric: Median mean wall time per teacher-distillation update
   unit: seconds
-  baseline: 0.2647486834000006
-  value: 0.1962547107999967
+  baseline: 3.4043080966000163
+  value: 3.3492312409999614
   repeats: 3
   seed: 42
-  conditions: BF16 SDPA, Qwen3-1.7B teacher, rank 16 attention LoRA, AdamW 0.0001, equal KL and CE, 4096 tokens, batch 1,
-    two labels. Median of three means per side. One warm-up update then five timed updates per process.
+  conditions: The benchmark uses BF16 and reentrant gradient checkpointing on the student. LoRA targets the nested query,
+    key, value, output and relative position bias linear layers. Frozen axel-darmouni/ascension-inkling-kl512 adapter on the
+    same base. Rank 16, alpha 32, AdamW 0.0001, equal forward KL and CE, 2048 tokens, batch 1, 3 labels. Median of three means
+    per side. One warm-up update then five timed updates per process.
   points:
-  - label: Teacher distillation, 4096 tokens, batch 1, two completion labels
-    baseline: 0.2647486834000006
-    value: 0.1962547107999967
+  - label: Teacher distillation, 2048 tokens, batch 1, 3 completion labels
+    baseline: 3.4043080966000163
+    value: 3.3492312409999614
 optimization:
   category: other
-  dataset: Synthetic four-route cost decisions generated by decision_rows in measure.py
+  dataset: Synthetic game decisions with four candidate attacks generated by decision_rows in measure.py
   subset: Six histories generated with seed 42
-  dataset_reason: FineWeb lacks short supervised routing decisions after a long masked prompt.
+  dataset_reason: FineWeb lacks short supervised action decisions after a long masked prompt.
   post: ''
 finetune:
   checkpoint: ''
   recipe: ''
-  command: ''
+  command: "CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=42 TOKENIZERS_PARALLELISM=false python -B -u - <<'PY'\n\"\"\"One\
+    \ independent Halo teacher-distillation measurement. Run via stdin in the checkout being measured.\"\"\"\n\nimport hashlib\n\
+    import json\nimport random\nimport statistics\nimport tempfile\nimport time\nfrom pathlib import Path\n\nimport torch\n\
+    from datasets import Dataset\nfrom peft import LoraConfig, PeftModel\nfrom transformers import AutoModelForImageTextToText,\
+    \ AutoTokenizer, set_seed\n\nSTUDENT = \"thinkingmachines/Inkling-2-Mini\", \"fcd43a4241eb71e9f56f5f4d4bb125438cc613d9\"\
+    \nTEACHER = \"axel-darmouni/ascension-inkling-kl512\", \"bb2999527eb7a96a9e73ee8c5eeca6df5f9466f6\"\nTARGETS = r\".*language_model\\\
+    .layers\\.\\d+\\.self_attn\\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\\.linear\"\nSEED, LENGTH, STEPS = 42,\
+    \ 2048, 5\n\n\ndef decision_rows(tokenizer):\n    \"\"\"Fixed-width game histories with a supervised action and both Inkling\
+    \ turn terminators.\"\"\"\n    rng = random.Random(SEED)\n    rows = []\n    for _ in range(STEPS + 1):\n        history\
+    \ = \"\".join(f\"Turn {i} damage {rng.randrange(1, 25)} block {rng.randrange(1, 15)}\\n\" for i in range(256))\n     \
+    \   damage = rng.sample(range(1, 25), 4)\n        menu = \"\\n\".join(f\"{i} Deal {value} damage\" for i, value in enumerate(damage))\n\
+    \        query = f\"\\nChoose the strongest attack. Reply with its action ID.\\nactions:\\n{menu}\"\n        action =\
+    \ str(damage.index(max(damage)))\n        messages = [{\"role\": \"user\", \"content\": history + query}, {\"role\": \"\
+    assistant\", \"content\": action}]\n        text = tokenizer.apply_chat_template(messages, tokenize=False)\n        prefix,\
+    \ suffix = text.split(history)\n        answer = tokenizer.encode(action + \"<|end_message|>\" + tokenizer.eos_token,\
+    \ add_special_tokens=False)\n        head = tokenizer.encode(prefix, add_special_tokens=False)\n        tail = tokenizer.encode(suffix,\
+    \ add_special_tokens=False)\n        width = LENGTH - len(head) - len(tail)\n        ids = head + tokenizer.encode(history,\
+    \ add_special_tokens=False)[-width:] + tail\n        if len(ids) != LENGTH or len(answer) != 3 or ids[-3:] != answer:\n\
+    \            raise ValueError(\"Unexpected decision or context length\")\n        rows.append({\"input_ids\": ids, \"\
+    attention_mask\": [1] * LENGTH, \"labels\": [-100] * (LENGTH - 3) + answer})\n    return rows\n\n\ndef load_model():\n\
+    \    return AutoModelForImageTextToText.from_pretrained(\n        STUDENT[0], revision=STUDENT[1], dtype=torch.bfloat16,\
+    \ device_map={\"\": 0}, use_cache=False, token=False\n    )\n\n\ndef digest(tensors):\n    flat = torch.cat([t.detach().flatten().view(torch.uint8)\
+    \ for t in tensors])\n    return hashlib.sha256(flat.cpu().numpy().tobytes()).hexdigest()\n\n\ndef measure(output):\n\
+    \    from halo.configs.distillation import TeacherDistillationConfig  # noqa: PLC0415\n    from halo.distributed.parallelism_config\
+    \ import ParallelismConfig  # noqa: PLC0415\n    from halo.trainers.distillation import teacher_distillation as td  #\
+    \ noqa: PLC0415\n\n    source = Path(td.__file__).resolve()\n    if source != Path(\"halo/trainers/distillation/teacher_distillation.py\"\
+    ).resolve():\n        raise RuntimeError(f\"Imported Halo outside this checkout: {source}\")\n    set_seed(SEED)\n   \
+    \ torch.use_deterministic_algorithms(True)\n    tokenizer = AutoTokenizer.from_pretrained(STUDENT[0], revision=STUDENT[1],\
+    \ token=False)\n    tokenizer.pad_token = \"<|endoftext|>\"\n    rows = decision_rows(tokenizer)\n    teacher = PeftModel.from_pretrained(load_model(),\
+    \ TEACHER[0], revision=TEACHER[1], is_trainable=False, token=False)\n    teacher.eval().requires_grad_(False)\n    trainer\
+    \ = td.DistributedTeacherDistillationTrainer(\n        student_model=load_model(),\n        teacher_model=teacher,\n \
+    \       processing_class=tokenizer,\n        teacher_tokenizer=tokenizer,\n        train_dataset=Dataset.from_list(rows),\n\
+    \        parallelism_config=ParallelismConfig(),\n        peft_config=LoraConfig(r=16, lora_alpha=32, target_modules=TARGETS,\
+    \ task_type=\"CAUSAL_LM\"),\n        args=TeacherDistillationConfig(\n            output_dir=output,\n            report_to=\"\
+    none\",\n            save_strategy=\"no\",\n            seed=SEED,\n            bf16=True,\n            max_steps=len(rows),\n\
+    \            per_device_train_batch_size=1,\n            max_length=LENGTH,\n            learning_rate=1e-4,\n       \
+    \     distill_loss=\"kl_divergence\",\n            distill_alpha=0.5,\n            distill_temperature=1.0,\n        \
+    \    use_chunked_distillation_loss=False,\n            apply_hard_labels=False,\n            gradient_checkpointing=True,\n\
+    \            gradient_checkpointing_kwargs={\"use_reentrant\": True},\n        ),\n    )\n    model = trainer.model.train()\n\
+    \    # The manual step loop bypasses Trainer.train's checkpoint setup.\n    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={\"\
+    use_reentrant\": True})\n    params = [p for p in model.parameters() if p.requires_grad]\n    if sum(p.numel() for p in\
+    \ params) != 7_716_864 or any(p.requires_grad for p in teacher.parameters()):\n        raise RuntimeError(\"Unexpected\
+    \ trainable student or teacher parameters\")\n    optimizer = torch.optim.AdamW(params, lr=1e-4)\n    initial = digest(params)\n\
+    \    steps = []\n    for row in rows:\n        batch = {key: torch.tensor([values], device=\"cuda\") for key, values in\
+    \ row.items()}\n        torch.cuda.synchronize()\n        torch.cuda.reset_peak_memory_stats()\n        start = time.perf_counter()\n\
+    \        optimizer.zero_grad(set_to_none=True)\n        loss = trainer.compute_loss(model, batch)\n        loss.backward()\n\
+    \        optimizer.step()\n        torch.cuda.synchronize()\n        elapsed = time.perf_counter() - start\n        peak\
+    \ = torch.cuda.max_memory_allocated()\n        grads = [p.grad for p in params]\n        norm = torch.linalg.vector_norm(torch.stack([g.float().norm()\
+    \ for g in grads]))\n        if not (torch.isfinite(loss) and torch.isfinite(norm) and norm > 0):\n            raise ValueError(\"\
+    Nonfinite loss or invalid gradient\")\n        steps.append(\n            {\n                \"seconds\": elapsed,\n \
+    \               \"peak_bytes\": peak,\n                \"loss\": loss.item(),\n                \"grad_norm\": norm.item(),\n\
+    \                \"gradients\": digest(grads),\n            }\n        )\n    final = digest(params)\n    if initial ==\
+    \ final:\n        raise ValueError(\"No adapter update\")\n    return {\n        \"source\": hashlib.sha256(source.read_bytes()).hexdigest(),\n\
+    \        \"gpu\": torch.cuda.get_device_name(),\n        \"uuid\": str(torch.cuda.get_device_properties(0).uuid),\n  \
+    \      \"student\": STUDENT,\n        \"teacher\": TEACHER,\n        \"seed\": SEED,\n        \"length\": LENGTH,\n  \
+    \      \"batch\": 1,\n        \"rows\": hashlib.sha256(json.dumps(rows).encode()).hexdigest(),\n        \"initial\": initial,\n\
+    \        \"final\": final,\n        \"warmup\": steps[0],\n        \"steps\": steps[1:],\n        \"seconds\": statistics.mean(s[\"\
+    seconds\"] for s in steps[1:]),\n        \"peak_bytes\": max(s[\"peak_bytes\"] for s in steps[1:]),\n    }\n\n\nif __name__\
+    \ == \"__main__\":\n    with tempfile.TemporaryDirectory() as output:\n        print(\"POLICY_RESULT\", json.dumps(measure(output),\
+    \ allow_nan=False))  # noqa: T201\nPY\n"
   dataset: ''
   dataset_code: ''
   generated_with: []
@@ -198,9 +270,9 @@ final_review: true
 trajectories: []
 builds_on:
 - Halo https://github.com/whitecircle/halo/tree/f46dfdbb0bd1217101ed308fd449485d0602d01e
-- Qwen/Qwen3-0.6B https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca
-- Qwen/Qwen3-1.7B https://huggingface.co/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
-writeup: https://huggingface.co/spaces/axel-darmouni/ascension-policy
+- thinkingmachines/Inkling-2-Mini https://huggingface.co/thinkingmachines/Inkling-2-Mini/tree/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9
+- axel-darmouni/ascension-inkling-kl512 https://huggingface.co/axel-darmouni/ascension-inkling-kl512/tree/bb2999527eb7a96a9e73ee8c5eeca6df5f9466f6
+writeup: https://huggingface.co/spaces/axel-darmouni/ascension-policy-inkling
 artifacts:
 - competition/policy_logs/policy.json
 - competition/policy_logs/checks.json
@@ -215,7 +287,7 @@ notes: Teacher distillation has no reference row. The embedded command runs the 
 limitations: One scalar device read per batch. Full model projections remain. Dense supervision has no prompt work to skip.
   Chunked and aligned-group losses are unchanged.
 extra:
-  model: "Qwen/Qwen3-0.6B"
-  student_revision: "c1899de289a04d12100db370d81485cdf75e47ca"
-  teacher: "Qwen/Qwen3-1.7B"
-  teacher_revision: "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+  model: "thinkingmachines/Inkling-2-Mini"
+  student_revision: "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
+  teacher: "axel-darmouni/ascension-inkling-kl512"
+  teacher_revision: "bb2999527eb7a96a9e73ee8c5eeca6df5f9466f6"
