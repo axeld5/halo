@@ -1,10 +1,20 @@
 # Ascension | thinkingmachines/Inkling-2-Mini
 
-Private inference study for `ft-inkling` · Team lead: @axeld5
+`ft-inkling` · Team lead: @axeld5 · Public branch [`submission/ft-inkling`](https://github.com/axeld5/halo/tree/submission/ft-inkling)
 
-We test a lookup table for the two BF16 inputs to the Inkling expert gate. The optional path checks parity at warm-up. See [gameplay notes](../spire_halo/GAMEPLAY.md). Compare the candidate and reference on the same ordered batches before using a faster path in transfer experiments.
+We used Halo to train a LoRA against AlphaDefect’s distribution over legal Ironclad actions. Each prompt contains an observation and a numbered menu. Restricting the objective to legal replies lets the model learn which alternatives the specialist considers plausible.
 
-This branch has no public submission, verified score or reproduction command yet. The inherited Gemma experiments in `competition/ascension` describe the separate Gemma release. Shared code builds on Halo, thinkingmachines/Inkling-2-Mini, AlphaDefect and Mega Crit’s game.
+**Top-1 teacher agreement rose from 0.2890625 to 0.4140625** on 256 development decisions from eight game roots. Three deterministic paired evaluations used one H200, BF16 and batch size one. Training used one Modal B200. The small-menu panel informed development and cannot establish win rates or generalization to fresh games.
+
+Run from the checkout root in the public Halo image.
+
+```bash
+python -m competition.transfer.run eval
+```
+
+[Recipe and training](transfer/README.md) · [Data reconstruction](transfer/DATA.md) · [Measurements](transfer/results.json) · [Writeup](https://huggingface.co/spaces/axel-darmouni/ascension-transfer)
+
+We used thinkingmachines/Inkling-2-Mini, Halo, AlphaDefect, Gemma student trajectories and observations from Mega Crit's Slay the Spire 2. The manifest lists versions and credits. The engine is required to collect fresh positions.
 
 ## Acknowledgment
 

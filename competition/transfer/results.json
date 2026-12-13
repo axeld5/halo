@@ -1,0 +1,58 @@
+{
+  "hardware": "H200",
+  "training": "Modal B200",
+  "cold_seconds": 143.11320090293884,
+  "runs": [
+    {
+      "run": "H200 paired evaluation",
+      "base": {
+        "decisions": 256,
+        "top1_teacher_agreement": 0.2890625,
+        "mean_policy_kl": 2.0110457334864305,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
+      },
+      "adapter": {
+        "decisions": 256,
+        "top1_teacher_agreement": 0.4140625,
+        "mean_policy_kl": 0.8906407606854909,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
+      }
+    },
+    {
+      "run": "published adapter on candidate",
+      "base": {
+        "decisions": 256,
+        "top1_teacher_agreement": 0.2890625,
+        "mean_policy_kl": 2.0110457334864305,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
+      },
+      "adapter": {
+        "decisions": 256,
+        "top1_teacher_agreement": 0.4140625,
+        "mean_policy_kl": 0.8906407606854909,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
+      }
+    },
+    {
+      "run": "published adapter on unmodified Halo",
+      "base": {
+        "decisions": 256,
+        "top1_teacher_agreement": 0.2890625,
+        "mean_policy_kl": 2.0110457334864305,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
+      },
+      "adapter": {
+        "decisions": 256,
+        "top1_teacher_agreement": 0.4140625,
+        "mean_policy_kl": 0.8906407606854909,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
+      }
+    }
+  ]
+}
