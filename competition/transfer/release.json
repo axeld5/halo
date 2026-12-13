@@ -1,0 +1,56 @@
+{
+  "model": {
+    "repo_id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "dataset": {
+    "repo_id": "axel-darmouni/ascension-transfer-512",
+    "revision": "9fbe65a430a7e19e81749c3421e8fce65c8fe526",
+    "sha256": {
+      "train.jsonl": "76fb4730dc06b882b521e0320747ef55ff11a542564322a197ebe847b743ce99",
+      "dev.jsonl": "a7e8006605f2ee598376560f7efcff0c3d9888712d0ff8aa4b63b7bd17e06579"
+    }
+  },
+  "adapter": {
+    "repo_id": "axel-darmouni/ascension-qwen-kl512",
+    "revision": "bd5c6e5c52a0859869fe781c95637fe53b148e5c",
+    "sha256": {
+      "adapter_config.json": "b219d988bc76719c7df3e112aca70ffe7c929c263d82d2a91ec93401332808cc",
+      "adapter_model.safetensors": "c82fcc500cb6ac99e5957cfd9d77fb9a7dd67ba05bf046a27643b00355511426"
+    }
+  },
+  "train_args": [
+    "--loss",
+    "kl",
+    "--halo",
+    "--epochs",
+    "1",
+    "--lr",
+    "0.0001",
+    "--batch-size",
+    "1",
+    "--grad-accum",
+    "8",
+    "--eval-batch-size",
+    "1",
+    "--seed",
+    "42",
+    "--constrain-legal-actions",
+    "--lora-r",
+    "16",
+    "--lora-alpha",
+    "32",
+    "--lora-targets",
+    "q_proj,k_proj,v_proj,o_proj",
+    "--torch-dtype",
+    "bfloat16",
+    "--max-prompt-length",
+    "1024",
+    "--skip-dataset-loss",
+    "--save-decisions",
+    "--eval-every-steps",
+    "32",
+    "--action-loss-weight",
+    "1"
+  ]
+}
