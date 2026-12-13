@@ -1,6 +1,6 @@
 # Ascension · ft-gpt-oss
 
-Team lead: @axeld5 · Public branch [submission/ft-gpt-oss](https://github.com/axeld5/halo/tree/submission/ft-gpt-oss)
+Team lead: @axeld5 · Public branch [submission/ft-gpt-oss](https://github.com/axeld5/halo/tree/submission/ft-gpt-oss) · [X thread](https://x.com/ADarmouni/status/2132261990139666706)
 
 We used Halo to distill AlphaDefect's legal-action probabilities into a openai/gpt-oss-20b LoRA adapter. The student sees a compact Ironclad observation and chooses from a numbered menu.
 

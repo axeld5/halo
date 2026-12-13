@@ -52,12 +52,12 @@ finetune:
   - 'Google: gemma-4-E2B-it with Ascension student adapter'
   eval_command: python -m competition.transfer.run eval
   eval_data: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-60k/resolve/89a1646079654e5ead9134ad3dd818af759d1070/dev.jsonl
-  post: ''
+  post: 'https://x.com/ADarmouni/status/2132262015104385236'
 partner:
   used: ''
   url: ''
   video: ''
-final_review: false
+final_review: true
 trajectories: []
 builds_on:
 - Halo 1.3.1 https://github.com/whitecircle/halo
