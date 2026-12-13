@@ -10,40 +10,73 @@ from pathlib import Path
 
 import torch
 from datasets import Dataset
-from peft import LoraConfig
-from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
+from huggingface_hub import snapshot_download
+from peft import LoraConfig, PeftConfig, PeftModel
+from transformers import AutoModelForImageTextToText, AutoTokenizer, set_seed
 
-STUDENT = "Qwen/Qwen3-0.6B", "c1899de289a04d12100db370d81485cdf75e47ca"
-TEACHER = "Qwen/Qwen3-1.7B", "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
-SEED, LENGTH, STEPS = 42, 4096, 5
+STUDENT = "google/gemma-4-E2B-it", "4adf15748de9e1a0097b6274cee9c15836c41c37"
+TEACHER = "axel-darmouni/ascension-gemma-e2b-180k", "e51e12b048cedc6308e6a7a4a5095cc3f09ec1f9"
+SEED, LENGTH, STEPS = 42, 2048, 5
 
 
 def decision_rows(tokenizer):
-    """Fixed-width routing decisions. Keep the latest history, prompt header and complete answer."""
+    """Render a fixed-width history of a four-card score game and the complete winning move."""
     rng = random.Random(SEED)
-    header = tokenizer.encode("<|im_start|>user\nRecent route costs in minutes\n", add_special_tokens=False)
     rows = []
     for _ in range(STEPS + 1):
-        history = "".join(f"{i}  {rng.sample(range(10, 99), 4)}\n" for i in range(400))
-        costs = rng.sample(range(10, 99), 4)
-        query = f"\nCurrent costs for routes 0 through 3 are {costs}. Reply with the cheapest route number."
-        prompt = tokenizer.apply_chat_template(
-            [{"role": "user", "content": query}], tokenize=False, add_generation_prompt=True, enable_thinking=False
-        )
-        suffix = tokenizer.encode(prompt.removeprefix("<|im_start|>user\n"), add_special_tokens=False)
-        answer = tokenizer.encode(str(costs.index(min(costs))) + tokenizer.eos_token, add_special_tokens=False)
-        width = LENGTH - len(header) - len(suffix) - len(answer)
-        ids = header + tokenizer.encode(history, add_special_tokens=False)[-width:] + suffix + answer
-        if len(ids) != LENGTH or len(answer) != 2:
-            raise ValueError("Unexpected decision or context length")
-        rows.append({"input_ids": ids, "attention_mask": [1] * LENGTH, "labels": [-100] * (LENGTH - 2) + answer})
+        history = "".join(f"Turn {i} scores {rng.sample(range(10, 99), 4)}\n" for i in range(250))
+        scores = rng.sample(range(10, 99), 4)
+        action = str(scores.index(max(scores)))
+        query = f"Score history\n{{history}}Cards 0 through 3 are worth {scores} points. Play the highest scoring card. Reply with its index."
+        messages = [
+            {"role": "user", "content": query.format(history=history)},
+            {"role": "assistant", "content": action},
+        ]
+        full = tokenizer.apply_chat_template(messages, tokenize=False)
+        excess = len(tokenizer.encode(full, add_special_tokens=False)) - LENGTH
+        past = tokenizer.encode(history, add_special_tokens=False)
+        messages[0]["content"] = query.format(history=tokenizer.decode(past[excess:]))
+        text = tokenizer.apply_chat_template(messages, tokenize=False)
+        ids = tokenizer.encode(text, add_special_tokens=False)
+        answer = tokenizer.encode(action + "<turn|>\n", add_special_tokens=False)
+        if not 0 < excess < len(past) or len(ids) != LENGTH:
+            raise ValueError("Unexpected decision length after trimming the history")
+        if len(answer) != 3 or ids[-3:] != answer:
+            raise ValueError("Expected the card index, end of turn and newline")
+        rows.append({"input_ids": ids, "attention_mask": [1] * LENGTH, "labels": [-100] * (LENGTH - 3) + answer})
     return rows
 
 
-def load_model(name, revision):
-    return AutoModelForCausalLM.from_pretrained(
-        name, revision=revision, dtype=torch.bfloat16, device_map={"": 0}, attn_implementation="sdpa", use_cache=False
+def load_model():
+    model = AutoModelForImageTextToText.from_pretrained(
+        STUDENT[0],
+        revision=STUDENT[1],
+        dtype=torch.bfloat16,
+        device_map={"": 0},
+        attn_implementation="eager",
     )
+    model.config.get_text_config().use_cache = False
+    return model
+
+
+def load_teacher():
+    """Load the frozen policy and identify its text attention projections for the fresh student adapter."""
+    directory = snapshot_download(
+        TEACHER[0], revision=TEACHER[1], allow_patterns=["adapter_config.json", "adapter_model.safetensors"]
+    )
+    config = PeftConfig.from_pretrained(directory)
+    # This adapter's card pins the base. Its serialized PEFT revision is null.
+    if config.base_model_name_or_path != STUDENT[0] or config.revision not in (None, STUDENT[1]):
+        raise ValueError("Incompatible teacher adapter base")
+    targets = sorted(config.target_modules)
+    if len(targets) != 100 or not all(
+        name.startswith("model.language_model.layers.")
+        and name.endswith((".self_attn.q_proj", ".self_attn.k_proj", ".self_attn.v_proj", ".self_attn.o_proj"))
+        for name in targets
+    ):
+        raise ValueError("Expected only the teacher's text attention projections")
+    teacher = PeftModel.from_pretrained(load_model(), directory, is_trainable=False)
+    return teacher.requires_grad_(False).eval(), targets
 
 
 def digest(tensors):
@@ -63,16 +96,15 @@ def measure(output):
     torch.use_deterministic_algorithms(True)
     tokenizer = AutoTokenizer.from_pretrained(STUDENT[0], revision=STUDENT[1])
     rows = decision_rows(tokenizer)
+    teacher, targets = load_teacher()
     trainer = td.DistributedTeacherDistillationTrainer(
-        student_model=load_model(*STUDENT),
-        teacher_model=load_model(*TEACHER),
+        student_model=load_model(),
+        teacher_model=teacher,
         processing_class=tokenizer,
-        teacher_tokenizer=AutoTokenizer.from_pretrained(TEACHER[0], revision=TEACHER[1]),
+        teacher_tokenizer=tokenizer,
         train_dataset=Dataset.from_list(rows),
         parallelism_config=ParallelismConfig(),
-        peft_config=LoraConfig(
-            r=16, lora_alpha=32, target_modules=["q_proj", "k_proj", "v_proj", "o_proj"], task_type="CAUSAL_LM"
-        ),
+        peft_config=LoraConfig(r=16, lora_alpha=32, target_modules=targets, task_type="CAUSAL_LM"),
         args=TeacherDistillationConfig(
             output_dir=output,
             report_to="none",

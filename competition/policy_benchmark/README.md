@@ -1,6 +1,8 @@
-# Short decisions with a frozen teacher
+# Short game decisions with a frozen Gemma teacher
 
-Measure one Halo teacher-distillation update on 4,096 tokens, of which only a route number and its end token carry labels. The frozen Qwen3-1.7B teacher scores the same rows as the Qwen3-0.6B student. Each row gives the costs of four routes after a long history and asks for the cheapest one. This reproduces the completion mask of a short policy decision. FineWeb has no such labels. This benchmark measures training cost only.
+Measure Halo teacher distillation on 2,048-token histories of a four-card score game. Each row asks for the index of the highest scoring card. Only the index, turn marker and newline carry labels. FineWeb lacks these short supervised decisions. The benchmark measures training cost only.
+
+The student and teacher load [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it/tree/4adf15748de9e1a0097b6274cee9c15836c41c37). The teacher also loads the frozen [Ascension policy adapter](https://huggingface.co/axel-darmouni/ascension-gemma-e2b-180k/tree/e51e12b048cedc6308e6a7a4a5095cc3f09ec1f9). The generated rows use no gameplay traces. The causal shift leaves 2,047 positions. Three complete 512-row chunks have no labels, so the loss can skip them while keeping the final 511 positions together.
 
 ## Run
 
@@ -14,7 +16,7 @@ For one measurement, run `python competition/policy_benchmark/compare.py --print
 
 ## Read the result
 
-Each process loads both BF16 models, initializes rank-16 LoRA on the four attention projections and takes one warm-up update followed by five timed updates. Seed 42 fixes the rows and adapter initialization. Each update uses one example, equal weights for forward KL and cross-entropy, and AdamW at 0.0001.
+Each process loads both BF16 models with eager attention. The student starts with fresh rank-16 LoRA on the same 100 text attention projections as the teacher. Each process takes one warm-up update followed by five timed updates. Seed 42 fixes the rows and adapter initialization. Each update uses one example, equal weights for forward KL and cross-entropy, and AdamW at 0.0001.
 
 The clock runs from gradient clearing through Halo's `compute_loss`, backward and the optimizer update, with GPU synchronization at both ends. Row preparation, model loading and gradient hashing are outside it. Each process reports the mean seconds per timed step and the maximum allocated CUDA bytes across those steps.
 
