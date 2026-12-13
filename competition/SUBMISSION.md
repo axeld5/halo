@@ -1,6 +1,6 @@
 # Ascension · ft-hf
 
-Team lead: @axeld5 · Public branch [submission/ft-hf](https://github.com/axeld5/halo/tree/submission/ft-hf)
+Team lead: @axeld5 · Public branch [submission/ft-hf](https://github.com/axeld5/halo/tree/submission/ft-hf) · [X thread](https://x.com/ADarmouni/status/2132261990139666706)
 
 We used Halo to distill AlphaDefect's legal-action probabilities into a Qwen/Qwen3-14B LoRA adapter. The student sees a compact Ironclad observation and chooses from a numbered menu.
 
