@@ -1,0 +1,56 @@
+{
+  "model": {
+    "repo_id": "thinkingmachines/Inkling-2-Mini",
+    "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
+  },
+  "dataset": {
+    "repo_id": "axel-darmouni/ascension-transfer-512",
+    "revision": "9fbe65a430a7e19e81749c3421e8fce65c8fe526",
+    "sha256": {
+      "train.jsonl": "76fb4730dc06b882b521e0320747ef55ff11a542564322a197ebe847b743ce99",
+      "dev.jsonl": "a7e8006605f2ee598376560f7efcff0c3d9888712d0ff8aa4b63b7bd17e06579"
+    }
+  },
+  "adapter": {
+    "repo_id": "axel-darmouni/ascension-inkling-kl512",
+    "revision": "bb2999527eb7a96a9e73ee8c5eeca6df5f9466f6",
+    "sha256": {
+      "adapter_config.json": "1f9af268b4cba59fe6175f7bbbdac14af7aa240de41ab04dea01a6b63d28922a",
+      "adapter_model.safetensors": "81c7c97c8a2bd96a54c3c81b587f77fc80602cec2bb9c10cbf07b4781be3a19c"
+    }
+  },
+  "train_args": [
+    "--loss",
+    "kl",
+    "--halo",
+    "--epochs",
+    "1",
+    "--lr",
+    "0.0001",
+    "--batch-size",
+    "1",
+    "--grad-accum",
+    "8",
+    "--eval-batch-size",
+    "1",
+    "--seed",
+    "42",
+    "--constrain-legal-actions",
+    "--lora-r",
+    "16",
+    "--lora-alpha",
+    "32",
+    "--lora-targets",
+    "linear",
+    "--pad-token",
+    "<|endoftext|>",
+    "--max-prompt-length",
+    "1024",
+    "--skip-dataset-loss",
+    "--save-decisions",
+    "--eval-every-steps",
+    "32",
+    "--action-loss-weight",
+    "1"
+  ]
+}
