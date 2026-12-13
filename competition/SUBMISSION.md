@@ -13,7 +13,7 @@ On the fixed development panel, top-choice agreement rose from 0.260632183908046
 
 ## Reproduce
 
-Run `python competition/ascension/compare.py` from the branch root in the public Halo Blackwell image. [Training and data instructions](ascension/README.md) include the frozen inputs. Live play requires a separately licensed installation.
+In the public Halo Blackwell image, use the self-contained `run.command` in [the manifest](submission.yaml) on either checkout. On the release branch, `python competition/ascension/compare.py` gives the same scores. [Training and data instructions](ascension/README.md) include the frozen inputs. Live play requires a separately licensed installation.
 
 ## Reuse and platforms
 

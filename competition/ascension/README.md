@@ -12,7 +12,60 @@ python competition/ascension/compare.py
 
 The scorer downloads the public validation file and adapter, checks their digests, then runs the pinned Gemma base and the adapter in separate processes. It prints a JSON object with the score directory and both agreement fractions. A tie for maximum teacher probability counts as agreement. Prompt order and batch size matter for BF16 inference. [Three repeats](repeats.json) in a single B200 job reproduced all 907 base and 2,280 adapted matches out of 3,480 decisions. The action digests include ordered decision identifiers. These repeats test deterministic inference using one set of weights.
 
-This is a post-training evaluator for the release branch. The upstream competition base predates the game integration. The fixed panel covers eight development games and informed selection. It is separate from the [autonomous gameplay panel](scale_development.json), where each array lists games in matching seed order and the columns are defined in the file. The base row used A10. The same seed need not give the same encounter at another difficulty.
+The upstream competition base predates the game integration. To score either checkout, use the same self-contained Python command stored in `run.command`. Save the release manifest outside the checkout as `/tmp/ascension.yaml`, then run this from either root in the same image.
+
+```bash
+python -c 'import subprocess, yaml; subprocess.run(["bash", "-c", yaml.safe_load(open("/tmp/ascension.yaml"))["run"]["command"]], check=True)'
+```
+
+[Six runs](portable.json) alternated the clean upstream and release trees on one B200 with a shared download cache. Each run scored both models. All ordered action hashes matched the branch evaluator. The manifest reports the longest elapsed time in minutes, including the first download. These are repeated measurements of the same predictions.
+
+The canonical evaluator stably sorts decisions by total prompt character count, batches them in groups of 16, then restores input order. This matches the original offline evaluation. With only this sorting step removed, the base matched 911 and the adapter 2,278 of the same 3,480 prompts on each checkout, across all three repeats. The alternate ordering is included in the same file under `file_order_sensitivity`. In BF16, changing the padding and batch composition can affect close decisions.
+
+The fixed panel covers eight development games and informed selection. It is separate from the [autonomous gameplay panel](scale_development.json), where each array lists games in matching seed order and the columns are defined in the file. The base row used A10. The same seed need not give the same encounter at another difficulty.
+
+## Menu-size analysis
+
+[Per-game counts](menu_counts.csv) follow the first appearance of each game in the public panel. The short group has 2–8 legal actions and the wide group has at least 9. Each triple lists decisions, base matches and adapter matches. There are no forced actions in this panel. The split was exploratory.
+
+To reconstruct the table, run the branch evaluator and join the two predictions files with the validation rows by ID. Count a match when the chosen probability is within 1e-12 of the maximum. Use the same game indices for both models and both menu sizes. The following script reproduces the article’s percentile intervals in percentage points from the repository root.
+
+```python
+import csv
+import itertools
+from collections import Counter
+from math import factorial, prod
+
+with open("competition/ascension/menu_counts.csv") as stream:
+    games = [list(map(int, row[1:])) for row in list(csv.reader(stream))[1:]]
+
+
+def gains(indices):
+    counts = zip(*(games[i] for i in indices), strict=True)
+    n, a, b, small, sa, sb, large, la, lb = map(sum, counts)
+    return 100 * (b - a) / n, 100 * ((lb - la) / large - (sb - sa) / small)
+
+
+def percentile(dist, fraction):
+    remaining = fraction * dist.total()
+    for value, weight in sorted(dist.items()):
+        remaining -= weight
+        if remaining <= 0:
+            return value
+
+
+size = len(games)
+samples = [Counter(), Counter()]
+for group in itertools.combinations_with_replacement(range(size), size):
+    weight = factorial(size) // prod(factorial(n) for n in Counter(group).values())
+    for dist, value in zip(samples, gains(group), strict=True):
+        dist[value] += weight
+for dist, observed in zip(samples, gains(range(size)), strict=True):
+    assert dist.total() == size**size
+    print(observed, percentile(dist, 0.025), percentile(dist, 0.975))
+```
+
+The first line gives the overall increase in agreement. The second gives the difference in gains between wide and short menus. Resampling whole games preserves within-game dependence. These intervals are conditional on the selected weights and development games.
 
 ## Train from scratch
 

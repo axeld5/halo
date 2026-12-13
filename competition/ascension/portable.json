@@ -1,0 +1,281 @@
+{
+  "device": "NVIDIA B200",
+  "command_sha256": "577005ca738d78baf099eab68c7b93046d7ff1b4128f4efe00ff1fc8302c1048",
+  "runs": [
+    {
+      "tree": "base",
+      "repeat": 1,
+      "seconds": 148.646897746,
+      "returncode": 0,
+      "scores": [
+        {
+          "policy": "base",
+          "hits": 907,
+          "total": 3480,
+          "agreement": 0.260632183908046,
+          "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+        },
+        {
+          "policy": "adapter",
+          "hits": 2280,
+          "total": 3480,
+          "agreement": 0.6551724137931034,
+          "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
+        }
+      ]
+    },
+    {
+      "tree": "student",
+      "repeat": 1,
+      "seconds": 37.324703787000004,
+      "returncode": 0,
+      "scores": [
+        {
+          "policy": "base",
+          "hits": 907,
+          "total": 3480,
+          "agreement": 0.260632183908046,
+          "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+        },
+        {
+          "policy": "adapter",
+          "hits": 2280,
+          "total": 3480,
+          "agreement": 0.6551724137931034,
+          "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
+        }
+      ]
+    },
+    {
+      "tree": "base",
+      "repeat": 2,
+      "seconds": 37.53593059100001,
+      "returncode": 0,
+      "scores": [
+        {
+          "policy": "base",
+          "hits": 907,
+          "total": 3480,
+          "agreement": 0.260632183908046,
+          "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+        },
+        {
+          "policy": "adapter",
+          "hits": 2280,
+          "total": 3480,
+          "agreement": 0.6551724137931034,
+          "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
+        }
+      ]
+    },
+    {
+      "tree": "student",
+      "repeat": 2,
+      "seconds": 36.829635763,
+      "returncode": 0,
+      "scores": [
+        {
+          "policy": "base",
+          "hits": 907,
+          "total": 3480,
+          "agreement": 0.260632183908046,
+          "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+        },
+        {
+          "policy": "adapter",
+          "hits": 2280,
+          "total": 3480,
+          "agreement": 0.6551724137931034,
+          "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
+        }
+      ]
+    },
+    {
+      "tree": "base",
+      "repeat": 3,
+      "seconds": 39.461243671000034,
+      "returncode": 0,
+      "scores": [
+        {
+          "policy": "base",
+          "hits": 907,
+          "total": 3480,
+          "agreement": 0.260632183908046,
+          "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+        },
+        {
+          "policy": "adapter",
+          "hits": 2280,
+          "total": 3480,
+          "agreement": 0.6551724137931034,
+          "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
+        }
+      ]
+    },
+    {
+      "tree": "student",
+      "repeat": 3,
+      "seconds": 39.30987033700001,
+      "returncode": 0,
+      "scores": [
+        {
+          "policy": "base",
+          "hits": 907,
+          "total": 3480,
+          "agreement": 0.260632183908046,
+          "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+        },
+        {
+          "policy": "adapter",
+          "hits": 2280,
+          "total": 3480,
+          "agreement": 0.6551724137931034,
+          "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
+        }
+      ]
+    }
+  ],
+  "image": "public.ecr.aws/whitecircle/halo:blackwell-1.3.1",
+  "checkouts": {
+    "base": "f46dfdbb0bd1217101ed308fd449485d0602d01e",
+    "student": "29017bd8a78452f7d71ce3da9660330b7e7d1101"
+  },
+  "file_order_sensitivity": {
+    "device": "NVIDIA B200",
+    "command_sha256": "905e9e4ddbd63fec13446200786785adb390ce6ac74d604ebd476422fb14e286",
+    "runs": [
+      {
+        "tree": "base",
+        "repeat": 1,
+        "seconds": 233.504466694,
+        "returncode": 0,
+        "scores": [
+          {
+            "policy": "base",
+            "hits": 911,
+            "total": 3480,
+            "agreement": 0.2617816091954023,
+            "choices_sha256": "cbbed08c90a63e536d6fd1e827539f38c6f9b324dd1a53524d6d47f5e13588d1"
+          },
+          {
+            "policy": "adapter",
+            "hits": 2278,
+            "total": 3480,
+            "agreement": 0.6545977011494253,
+            "choices_sha256": "4162dfe8ab02c49b123987cc84047b8a2c6c181e2b8da5acea4284bb8956121a"
+          }
+        ]
+      },
+      {
+        "tree": "student",
+        "repeat": 1,
+        "seconds": 42.09638449000002,
+        "returncode": 0,
+        "scores": [
+          {
+            "policy": "base",
+            "hits": 911,
+            "total": 3480,
+            "agreement": 0.2617816091954023,
+            "choices_sha256": "cbbed08c90a63e536d6fd1e827539f38c6f9b324dd1a53524d6d47f5e13588d1"
+          },
+          {
+            "policy": "adapter",
+            "hits": 2278,
+            "total": 3480,
+            "agreement": 0.6545977011494253,
+            "choices_sha256": "4162dfe8ab02c49b123987cc84047b8a2c6c181e2b8da5acea4284bb8956121a"
+          }
+        ]
+      },
+      {
+        "tree": "base",
+        "repeat": 2,
+        "seconds": 42.04629667299997,
+        "returncode": 0,
+        "scores": [
+          {
+            "policy": "base",
+            "hits": 911,
+            "total": 3480,
+            "agreement": 0.2617816091954023,
+            "choices_sha256": "cbbed08c90a63e536d6fd1e827539f38c6f9b324dd1a53524d6d47f5e13588d1"
+          },
+          {
+            "policy": "adapter",
+            "hits": 2278,
+            "total": 3480,
+            "agreement": 0.6545977011494253,
+            "choices_sha256": "4162dfe8ab02c49b123987cc84047b8a2c6c181e2b8da5acea4284bb8956121a"
+          }
+        ]
+      },
+      {
+        "tree": "student",
+        "repeat": 2,
+        "seconds": 41.978392187,
+        "returncode": 0,
+        "scores": [
+          {
+            "policy": "base",
+            "hits": 911,
+            "total": 3480,
+            "agreement": 0.2617816091954023,
+            "choices_sha256": "cbbed08c90a63e536d6fd1e827539f38c6f9b324dd1a53524d6d47f5e13588d1"
+          },
+          {
+            "policy": "adapter",
+            "hits": 2278,
+            "total": 3480,
+            "agreement": 0.6545977011494253,
+            "choices_sha256": "4162dfe8ab02c49b123987cc84047b8a2c6c181e2b8da5acea4284bb8956121a"
+          }
+        ]
+      },
+      {
+        "tree": "base",
+        "repeat": 3,
+        "seconds": 42.416129377000004,
+        "returncode": 0,
+        "scores": [
+          {
+            "policy": "base",
+            "hits": 911,
+            "total": 3480,
+            "agreement": 0.2617816091954023,
+            "choices_sha256": "cbbed08c90a63e536d6fd1e827539f38c6f9b324dd1a53524d6d47f5e13588d1"
+          },
+          {
+            "policy": "adapter",
+            "hits": 2278,
+            "total": 3480,
+            "agreement": 0.6545977011494253,
+            "choices_sha256": "4162dfe8ab02c49b123987cc84047b8a2c6c181e2b8da5acea4284bb8956121a"
+          }
+        ]
+      },
+      {
+        "tree": "student",
+        "repeat": 3,
+        "seconds": 40.53085851399999,
+        "returncode": 0,
+        "scores": [
+          {
+            "policy": "base",
+            "hits": 911,
+            "total": 3480,
+            "agreement": 0.2617816091954023,
+            "choices_sha256": "cbbed08c90a63e536d6fd1e827539f38c6f9b324dd1a53524d6d47f5e13588d1"
+          },
+          {
+            "policy": "adapter",
+            "hits": 2278,
+            "total": 3480,
+            "agreement": 0.6545977011494253,
+            "choices_sha256": "4162dfe8ab02c49b123987cc84047b8a2c6c181e2b8da5acea4284bb8956121a"
+          }
+        ]
+      }
+    ]
+  }
+}
