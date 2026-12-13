@@ -1,6 +1,6 @@
 # Ascension · ft-gemma
 
-Team lead: @axeld5 · Public branch [submission/ft-gemma](https://github.com/axeld5/halo/tree/submission/ft-gemma)
+Team lead: @axeld5 · Public branch [submission/ft-gemma](https://github.com/axeld5/halo/tree/submission/ft-gemma) · [X thread](https://x.com/ADarmouni/status/2132261990139666706)
 
 We distilled AlphaDefect’s legal-action probabilities into google/gemma-4-E2B-it with Halo. Compact labels let the model learn distributions over wider menus. The student reads an observation and chooses an action without the specialist at inference.
 

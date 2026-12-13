@@ -57,7 +57,7 @@ finetune:
   - 'AlphaDefect: ironclad_ema_v24782.pt'
   eval_command: python competition/ascension/compare.py
   eval_data: https://huggingface.co/datasets/axel-darmouni/ascension-ironclad-compact595/resolve/5ffd8f41c8b192cc5d1c1add779921b16839fcd3/eval_decisions.jsonl
-  post: ''
+  post: 'https://x.com/ADarmouni/status/2132262015104385236'
 partner:
   used: Hugging Face Jobs trained the compact policy for 37220 updates on one H200. Hyperbolic provided an H200 for three
     public release replays. The preceding 180K and auxiliary studies used the following services. Modal ran 11250 B200 updates,
@@ -73,7 +73,7 @@ partner:
     supervision and a separate 618-screen diagnostic, 403 H200 seconds combined.
   url: https://ascension-halo.lovable.app
   video: ''
-final_review: false
+final_review: true
 trajectories: []
 builds_on:
 - 'A10 diagnostic endpoints served on 2026-12-13 via OpenRouter and Nebius Token Factory (provider mapping in frontier_usage.csv):
