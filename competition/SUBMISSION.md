@@ -1,45 +1,19 @@
-# Submission
+# Skipping masked prompts in Halo teacher distillation
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+`opt-hf` · `other` · `Qwen/Qwen3-0.6B` · Public branch [`submission/opt-hf`](https://github.com/axeld5/halo/tree/submission/opt-hf)
 
-## Track
+On one H200, median time per update went from 0.2647486834000006 to 0.1962547107999967 seconds. The workload trains attention LoRA from Qwen3-1.7B on a generated routing task. Only the action and end token carry labels in each 4096-token row. Three processes per side each run one warm-up update and five timed updates at batch size one. Every loss, gradient digest and final adapter digest matched.
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+Both models still score the complete sequence. Halo finds the first shifted label used by any row and slices both logits tensors at the start of the chunk containing that label. Earlier fully masked chunks are skipped. It pads only the per-token losses and optional gate before pooling, preserving the original reduction order.
 
-## What changed and why
-
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
-
-## Result
-
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
-
-## How to reproduce
+Run in the Halo image from this checkout with an unmodified `f46dfdbb0bd1217101ed308fd449485d0602d01e` tree mounted at `/base`. Use a fresh output path.
 
 ```bash
-# the one command from run.command in submission.yaml
+python competition/policy_benchmark/compare.py --base /base --output /scratch/policy.json
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
-
-## What it builds on
-
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
-
-## Limits
-
-<!-- Where it does not help, what it costs, what you did not test. -->
+The manifest embeds the command for a single checkout. [Logs](policy_logs/policy.json) and [writeup](https://huggingface.co/spaces/axel-darmouni/ascension-policy) cover the comparison. We used Halo and both public Qwen3 checkpoints. One scalar read synchronizes the device for each batch. Dense supervision has no shared prefix to skip. The chunked and cross-tokenizer paths are unchanged.
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @axeld5, 2026-12-11

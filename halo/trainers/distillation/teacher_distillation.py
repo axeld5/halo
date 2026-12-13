@@ -22,7 +22,7 @@ from transformers.trainer_callback import TrainerCallback
 from halo.configs.distillation import TeacherDistillationConfig, is_aligned_group_loss
 from halo.data.collators.teacher_tokens import TEACHER_BATCH_COLUMNS
 from halo.distributed.parallelism_config import ParallelismConfig
-from halo.kernels.logprobs import LABEL_IGNORE_INDEX
+from halo.kernels.logprobs import LABEL_IGNORE_INDEX, logit_chunk_rows
 from halo.model_loading.dtype import resolve_training_dtype
 from halo.model_loading.parallel.frozen_models import place_and_freeze
 from halo.model_loading.parallel.lowp_compute import lowp_converted_modules
@@ -326,7 +326,7 @@ class DistributedTeacherDistillationTrainer(
                 supervised = torch.ones_like(distillation_loss, dtype=torch.bool)
             else:
                 student_outputs, distillation_loss, token_cross_entropy, gate = self._full_logits_loss_terms(
-                    model, model_inputs, hard_labels
+                    model, model_inputs, hard_labels, supervised
                 )
 
             if self.args.apply_hard_labels:
@@ -347,16 +347,24 @@ class DistributedTeacherDistillationTrainer(
             return loss, student_outputs
         return loss
 
-    def _full_logits_loss_terms(self, model, model_inputs, hard_labels):
+    def _full_logits_loss_terms(self, model, model_inputs, hard_labels, supervised):
         """``(student outputs, distillation, cross-entropy, gate or None)`` per position, from both models' full
         logits."""
+        # One scalar read before the forwards. All-false argmax is zero, keeping the ordinary all-masked
+        # backward on ranks with no targets. The first column any row trains on must survive the causal shift.
+        first = int(supervised.any(dim=0).int().argmax()) if supervised.numel() else 0
         with peft_bf16_autocast(self._peft_has_been_casted_to_bf16, self.accelerator.device):
             student_outputs = model(**model_inputs)
         # Shifted logits stay VIEWS: a [B, S, V] .contiguous() would copy gigabytes per microbatch.
-        student_logits = student_outputs.logits[..., :-1, : self._vocab_width]
+        # Skip only complete loss chunks. A smaller or realigned chunk can change CUDA reduction order
+        # and round a supervised divergence differently even when every gradient is unchanged.
+        chunk_rows = logit_chunk_rows(self._vocab_width or student_outputs.logits.size(-1))
+        start = first - first % chunk_rows
+        hard_labels = hard_labels[..., start:]
+        student_logits = student_outputs.logits[..., start:-1, : self._vocab_width]
 
         with torch.no_grad():
-            teacher_logits = self.teacher_model(**model_inputs).logits[..., :-1, : self._vocab_width]
+            teacher_logits = self.teacher_model(**model_inputs).logits[..., start:-1, : self._vocab_width]
 
         # The CLM term is METRIC-ONLY at distill_alpha=1.0: a grad-carrying cross-entropy there would be built and
         # backward-ed for a summand of zero. In the loss it shares the divergence's chunked pass, so backward builds
@@ -373,6 +381,12 @@ class DistributedTeacherDistillationTrainer(
             if self.args.apply_hard_labels
             else None
         )
+        if start:
+            # Restore just the scalar grids so pooled metrics and loss keep the same reduction order.
+            distillation_loss = nn.functional.pad(distillation_loss, (start, 0))
+            token_cross_entropy = nn.functional.pad(token_cross_entropy, (start, 0))
+            if gate is not None:
+                gate = nn.functional.pad(gate, (start, 0))
         return student_outputs, distillation_loss, token_cross_entropy, gate
 
     def _projected_loss_terms(self, model, model_inputs, hard_labels, supervised):

@@ -33,6 +33,7 @@ from halo.models.attention.gpt_oss_sinks import SinksPolicy, apply_sinks_policy
 from halo.trainers.distillation.divergences import (
     forward_kl_loss,
     generalized_jsd_loss,
+    hard_labels_coefficient,
     place_frozen_scorer,
     teacher_topk_loss,
 )
@@ -94,7 +95,7 @@ _LOSS_KNOBS = (
 def _args(**overrides) -> types.SimpleNamespace:
     """The ``TeacherDistillationConfig`` loss knobs the constructor reads, at their defaults unless overridden."""
     defaults = {f.name: f.default for f in dataclasses.fields(TeacherDistillationConfig) if f.name in _LOSS_KNOBS}
-    return types.SimpleNamespace(**{**defaults, "remove_unused_columns": True, **overrides})
+    return types.SimpleNamespace(**{**defaults, "max_length": None, "remove_unused_columns": True, **overrides})
 
 
 def _trainer(distill_loss="kl_divergence", *, apply_hard_labels=False, alpha=ALPHA, peft_casted=False):
@@ -200,6 +201,70 @@ def test_the_loss_is_the_alpha_mix_of_two_pooled_token_means():
     torch.testing.assert_close(stored["distillation_loss"], distill)
     torch.testing.assert_close(stored["sft_loss"], clm)
     assert stored["rows"] == 1, "a train micro-batch weighs 1, whatever its row count"
+
+
+@pytest.mark.parametrize("alpha", [ALPHA, 1.0])
+def test_masked_prompt_skips_divergence_but_keeps_full_outputs_and_gradients(alpha, monkeypatch):
+    monkeypatch.setattr(logprob_kernels, "LOGIT_CHUNK_ELEMENTS", VOCAB)
+    trainer, stored = _trainer(alpha=alpha, apply_hard_labels=True)
+    scored = []
+
+    def count_tokens(student, teacher, temperature):
+        scored.append(student.size(0))
+        return forward_kl_loss(student, teacher, temperature)
+
+    trainer.distillation_loss_fn = count_tokens
+    inputs = {"input_ids": INPUT_IDS, "labels": LABELS}
+    loss, outputs = trainer.compute_loss(trainer.model, inputs, return_outputs=True)
+    # Of five shifted columns only the first is masked across both rows.
+    assert sum(scored) == 8
+    assert outputs.logits.shape == (*INPUT_IDS.shape, VOCAB)
+    loss.backward()
+
+    table = trainer.model.table.detach().requires_grad_()
+    student = table[INPUT_IDS][:, :-1]
+    teacher = trainer.teacher_model.table.detach()[INPUT_IDS][:, :-1]
+    target = LABELS[:, 1:]
+    valid = target != LABEL_IGNORE_INDEX
+    gate = hard_labels_coefficient(student, teacher, target)
+    divergence = forward_kl_loss(student, teacher, TEMPERATURE).sum(-1)
+    distill = (divergence * gate * valid).sum() / valid.sum()
+    ce = cross_entropy(student.transpose(1, 2), target)
+    expected = alpha * distill + (1 - alpha) * ce
+    expected.backward()
+    torch.testing.assert_close(loss, expected)
+    torch.testing.assert_close(trainer.model.table.grad, table.grad)
+    torch.testing.assert_close(stored["distillation_coef"], gate[valid].mean())
+    torch.testing.assert_close(stored["sft_loss"], ce)
+
+
+def test_supervised_divergence_keeps_original_chunk_boundaries(monkeypatch):
+    # Five shifted positions split [2, 2, 1]. The first three are masked, so only the first chunk may go.
+    monkeypatch.setattr(logprob_kernels, "LOGIT_CHUNK_ELEMENTS", 2 * VOCAB)
+    trainer, _ = _trainer()
+    scored = []
+
+    def record(student, teacher, temperature):
+        scored.append(student.detach().clone())
+        return forward_kl_loss(student, teacher, temperature)
+
+    trainer.distillation_loss_fn = record
+    labels = LABELS.clone()
+    labels[:, :4] = LABEL_IGNORE_INDEX
+    loss = _loss(trainer, labels=labels)
+    assert [len(chunk) for chunk in scored] == [2, 1, 2, 1]
+    expected = trainer.model.table.detach()[INPUT_IDS][:, 2:-1]
+    torch.testing.assert_close(torch.cat(scored), expected.flatten(0, 1), rtol=0, atol=0)
+    loss.backward()
+    assert torch.isfinite(trainer.model.table.grad).all()
+
+
+def test_all_ignored_distillation_keeps_the_zero_backward():
+    trainer, _ = _trainer()
+    loss = _loss(trainer, labels=torch.full_like(LABELS, LABEL_IGNORE_INDEX))
+    loss.backward()
+    assert loss.item() == 0
+    torch.testing.assert_close(trainer.model.table.grad, torch.zeros_like(trainer.model.table))
 
 
 def test_an_eval_split_s_padding_rows_leave_the_loss_and_its_metrics():
