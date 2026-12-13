@@ -1,0 +1,236 @@
+{
+  "scope": "development only",
+  "arms": {
+    "base": {
+      "label": "Base",
+      "padded": 892,
+      "hits": 899,
+      "flips": 86,
+      "regret": 0.5331436244107004,
+      "early": [
+        172,
+        459
+      ],
+      "wide": [
+        45,
+        633
+      ],
+      "floor": 7.24,
+      "best": 12,
+      "act1": 0,
+      "floor9": 5,
+      "wins": 0,
+      "invalid": 0,
+      "decisions": 1544
+    },
+    "matched_natural_22437": {
+      "label": "Natural",
+      "padded": 1843,
+      "hits": 1846,
+      "flips": 80,
+      "regret": 0.28312093225371704,
+      "early": [
+        284,
+        459
+      ],
+      "wide": [
+        191,
+        633
+      ],
+      "floor": 7.72,
+      "best": 14,
+      "act1": 0,
+      "floor9": 8,
+      "wins": 0,
+      "invalid": 0,
+      "decisions": 2294
+    },
+    "matched_balanced_natural_22437": {
+      "label": "Balanced",
+      "padded": 1821,
+      "hits": 1817,
+      "flips": 92,
+      "regret": 0.29206950212523086,
+      "early": [
+        269,
+        459
+      ],
+      "wide": [
+        187,
+        633
+      ],
+      "floor": 8.04,
+      "best": 15,
+      "act1": 0,
+      "floor9": 8,
+      "wins": 0,
+      "invalid": 0,
+      "decisions": 1843
+    },
+    "matched_early_f1_8_22437": {
+      "label": "Early",
+      "padded": 1851,
+      "hits": 1843,
+      "flips": 83,
+      "regret": 0.28113214391772806,
+      "early": [
+        301,
+        459
+      ],
+      "wide": [
+        179,
+        633
+      ],
+      "floor": 10.2,
+      "best": 17,
+      "act1": 0,
+      "floor9": 16,
+      "wins": 0,
+      "invalid": 0,
+      "decisions": 2842
+    }
+  },
+  "paired": {
+    "natural": {
+      "act1_clear": {
+        "delta": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "gains": 0,
+        "losses": 0,
+        "ties": 25,
+        "exact_p": 1.0,
+        "warning": "No discordant pairs. The interval cannot establish equivalence."
+      },
+      "floor9": {
+        "delta": 0.12,
+        "ci95": [
+          -0.08,
+          0.32
+        ],
+        "gains": 5,
+        "losses": 2,
+        "ties": 18,
+        "exact_p": 0.453125
+      },
+      "floor": {
+        "delta": 0.48,
+        "ci95": [
+          -0.88,
+          1.84
+        ],
+        "gains": 12,
+        "losses": 10,
+        "ties": 3
+      }
+    },
+    "control": {
+      "act1_clear": {
+        "delta": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "gains": 0,
+        "losses": 0,
+        "ties": 25,
+        "exact_p": 1.0,
+        "warning": "No discordant pairs. The interval cannot establish equivalence."
+      },
+      "floor9": {
+        "delta": 0.32,
+        "ci95": [
+          0.12,
+          0.52
+        ],
+        "gains": 9,
+        "losses": 1,
+        "ties": 15,
+        "exact_p": 0.021484375
+      },
+      "floor": {
+        "delta": 2.16,
+        "ci95": [
+          0.88,
+          3.52
+        ],
+        "gains": 15,
+        "losses": 4,
+        "ties": 6
+      }
+    }
+  },
+  "training": {
+    "matched_early_f1_8_22437": {
+      "baseline": {
+        "hits": 892,
+        "total": 3480,
+        "regret": 0.5338924755706732,
+        "kl_scored": 1952
+      },
+      "trained": {
+        "hits": 1851,
+        "total": 3480,
+        "regret": 0.2802031953801493,
+        "kl_scored": 1952
+      },
+      "changed": 2610,
+      "commit": "f05968ce34f6aa95ead44d85c7b396c580548bdc",
+      "arm": "matched_early_f1_8_22437",
+      "plan": "b45d4f1ded17b4f9d2475693b80d1f415fd2a73dbd8236fab9f6ec049d4f02f6",
+      "call": "fc-01M9NE2VTWV2CJT3CEKVE8X9E9",
+      "steps": 1403,
+      "seconds": 1627.877027618,
+      "trainer_s": 1501.892,
+      "adapter": "37afe75840e6324024175b2dddbd99a736a02c7a2131cec5b193ddec01c03119"
+    },
+    "matched_balanced_natural_22437": {
+      "baseline": {
+        "hits": 892,
+        "total": 3480,
+        "regret": 0.5338924755706732,
+        "kl_scored": 1952
+      },
+      "trained": {
+        "hits": 1821,
+        "total": 3480,
+        "regret": 0.2919829455980513,
+        "kl_scored": 1952
+      },
+      "changed": 2578,
+      "commit": "f05968ce34f6aa95ead44d85c7b396c580548bdc",
+      "arm": "matched_balanced_natural_22437",
+      "plan": "b45d4f1ded17b4f9d2475693b80d1f415fd2a73dbd8236fab9f6ec049d4f02f6",
+      "call": "fc-01M9NCNMR8WPZSQVW39T9PEDXA",
+      "steps": 1403,
+      "seconds": 1446.295848581,
+      "trainer_s": 1333.1352,
+      "adapter": "fa1bc0ef893e2b71bd09a2733815ef5868d980fbe4cb6a75d58779c1509e0d44"
+    },
+    "matched_natural_22437": {
+      "baseline": {
+        "hits": 892,
+        "total": 3480,
+        "regret": 0.5338924755706732,
+        "kl_scored": 1952
+      },
+      "trained": {
+        "hits": 1843,
+        "total": 3480,
+        "regret": 0.28316481042220526,
+        "kl_scored": 1952
+      },
+      "changed": 2592,
+      "commit": "79e5b967a523556d2a9ae7dd1669854fe346ddbc",
+      "arm": "matched_natural_22437",
+      "plan": "d3493b9a4689b8b55a3718924d5011aa4f2638ad3b5acc2965bcc1fc816c64e5",
+      "call": "fc-01M9NB7BQWVF1GFRW7ZRQDK8NE",
+      "steps": 1403,
+      "seconds": 1430.317680402,
+      "trainer_s": 1314.0405,
+      "adapter": "da03abd6c25761d029ab8faf9c7d68175165e1a9db264228c16d68da266732be"
+    }
+  }
+}

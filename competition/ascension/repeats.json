@@ -1,0 +1,56 @@
+{
+  "device": "NVIDIA B200",
+  "runs": [
+    {
+      "agreement": {
+        "base": 0.260632183908046,
+        "adapter": 0.6551724137931034
+      },
+      "seconds": 99.841498531,
+      "base": {
+        "hits": 907,
+        "n": 3480,
+        "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+      },
+      "trained": {
+        "hits": 2280,
+        "n": 3480,
+        "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
+      }
+    },
+    {
+      "agreement": {
+        "base": 0.260632183908046,
+        "adapter": 0.6551724137931034
+      },
+      "seconds": 49.563428310000006,
+      "base": {
+        "hits": 907,
+        "n": 3480,
+        "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+      },
+      "trained": {
+        "hits": 2280,
+        "n": 3480,
+        "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
+      }
+    },
+    {
+      "agreement": {
+        "base": 0.260632183908046,
+        "adapter": 0.6551724137931034
+      },
+      "seconds": 49.24474727799998,
+      "base": {
+        "hits": 907,
+        "n": 3480,
+        "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+      },
+      "trained": {
+        "hits": 2280,
+        "n": 3480,
+        "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
+      }
+    }
+  ]
+}

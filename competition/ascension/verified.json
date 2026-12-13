@@ -1,0 +1,23 @@
+{
+  "baseline": {
+    "hits": 892,
+    "total": 3480,
+    "regret": 0.5338924755706732,
+    "kl_scored": 1952
+  },
+  "trained": {
+    "hits": 1851,
+    "total": 3480,
+    "regret": 0.2802031953801493,
+    "kl_scored": 1952
+  },
+  "changed": 2610,
+  "commit": "f05968ce34f6aa95ead44d85c7b396c580548bdc",
+  "arm": "matched_early_f1_8_22437",
+  "plan": "b45d4f1ded17b4f9d2475693b80d1f415fd2a73dbd8236fab9f6ec049d4f02f6",
+  "call": "fc-01M9NE2VTWV2CJT3CEKVE8X9E9",
+  "steps": 1403,
+  "seconds": 1627.877027618,
+  "trainer_s": 1501.892,
+  "adapter": "37afe75840e6324024175b2dddbd99a736a02c7a2131cec5b193ddec01c03119"
+}

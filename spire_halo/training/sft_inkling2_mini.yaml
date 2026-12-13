@@ -1,0 +1,51 @@
+# Expert-decision SFT for the combat policy: Inkling-2-Mini, LoRA r16 on the text tower's attention, EP1 on one GPU.
+# The model, LoRA, packing and memory shape are examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml's, measured there at
+# 84 GiB peak on an H200 capped at 94 GiB; only the dataset, the output and the logging differ. Not run on a GPU yet.
+# Each row is one decision: `messages` holds the prompt render_observation_prompt builds (system, user) and the expert's
+# reply as the assistant turn, in the reply format the policy parses (compact: the bare action number).
+# Launch: CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py <this config>
+# agent-docs/models/inkling2.md#inkling-2-mini
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token, and packed rows still pad the tail
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- LoRA (the text tower's attention; the vision tower's also names q/k/v_proj) ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset ---
+# A placeholder: a local JSONL of expert decisions, one {"messages": [system, user, assistant]} row each.
+dataset:
+- /path/to/spire_expert_decisions.jsonl
+conversation_field: messages
+assistant_message_template: "<|message_model|>"  # the release's chat template opens each assistant turn with it
+test_size: 0.01
+dataset_num_proc: 16
+
+# --- Sequence (packed rows, each document kept apart by inkling2_relative_flex and the convolution patches) ---
+packing: true
+max_length: 8192
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR ---
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 16
+num_train_epochs: 1.0
+
+# --- Checkpointing, eval & logging ---
+output_dir: /path/to/sft/inkling2-mini-spire  # a placeholder: keep it off the small root filesystem
+save_total_limit: 2
+eval_strategy: steps
+eval_steps: 0.2  # a fraction of the run's steps: five evals at any dataset size
+logging_steps: 1
+report_to: none

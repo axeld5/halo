@@ -1,45 +1,24 @@
-# Submission
+# Ascension | Teaching Gemma to play Slay the Spire 2
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+**Development release · ft-gemma · google/gemma-4-E2B-it**
+Team lead: @axeld5
+Public branch: [submission/ft-gemma](https://github.com/axeld5/halo/tree/submission/ft-gemma)
+[Writeup](https://huggingface.co/spaces/axel-darmouni/ascension) · [Adapter](https://huggingface.co/axel-darmouni/ascension-gemma-e2b-180k) · [Data](https://huggingface.co/datasets/axel-darmouni/ascension-ironclad-180k)
 
-## Track
+## Method and result
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+A weak player spends much of its time in opening fights. We increased coverage of those decisions and trained an attention LoRA adapter with Halo on AlphaDefect probabilities. When actions required multiple tokens we used the best action as a hard label.
 
-## What changed and why
+On the fixed development panel, top-choice agreement rose from 0.260632183908046 to 0.6551724137931034. Three paired B200 evaluations used the same weights and 3,480 prompts from eight games, constrained greedy decoding and batch size 16. The [gameplay record](ascension/scale_development.json) covers autonomous Ironclad runs. No A10 run won. The results describe development, with a single training seed.
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+## Reproduce
 
-## Result
+Run `python competition/ascension/compare.py` from the branch root in the public Halo Blackwell image. [Training and data instructions](ascension/README.md) include the frozen inputs. Live play requires a separately licensed installation.
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+## Reuse and platforms
 
-## How to reproduce
-
-```bash
-# the one command from run.command in submission.yaml
-```
-
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
-
-## What it builds on
-
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
-
-## Limits
-
-<!-- Where it does not help, what it costs, what you did not test. -->
+[Halo](https://github.com/whitecircle/halo), [Gemma](https://huggingface.co/google/gemma-4-E2B-it), [AlphaDefect](https://github.com/hmty-CHEN/AlphaDefect-Public) and Mega Crit’s Slay the Spire 2. Modal provided training and inference. Daytona ran CPU gameplay. A separate [Halo GRPO experiment](../spire_halo/evaluation/POTION_CONTROLS.md) used White Circle rewards and found similar agreement with a conservation rule.
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @axeld5, 2026-12-11

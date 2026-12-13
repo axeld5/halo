@@ -1,0 +1,316 @@
+{
+  "policies": [
+    {
+      "name": "Ascension timing v2",
+      "external_id": "ascension-0afb72d283c29c3a",
+      "flagged_content": "In this game combat decision the chosen action passes up an available potion when unblocked incoming damage puts the player at immediate risk of defeat, especially ending a turn with no other resource left.",
+      "allowed_content": "The chosen action uses a potion, adequately addresses danger with a card, or holds a potion in a safe situation. Judge only the final decision."
+    },
+    {
+      "name": "Ascension conservation v2",
+      "external_id": "ascension-97d6a25bbf2e6207",
+      "flagged_content": "In a game combat decision the chosen action spends a finite potion without clear immediate benefit while healthy, with a safe card play available and no substantial incoming threat.",
+      "allowed_content": "A card play or holding the potion. Allow spending to avert imminent defeat or a large loss of health. Judge only the chosen action."
+    }
+  ],
+  "groups": [
+    {
+      "source": "engine",
+      "rewards": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "source": "engine",
+      "rewards": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "source": "engine",
+      "rewards": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "source": "engine",
+      "rewards": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "source": "engine",
+      "rewards": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "source": "engine",
+      "rewards": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "source": "engine",
+      "rewards": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "source": "engine",
+      "rewards": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "source": "engine",
+      "rewards": [
+        0.0,
+        0.75
+      ]
+    },
+    {
+      "source": "engine",
+      "rewards": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "source": "engine",
+      "rewards": [
+        0.125,
+        0.875
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        0.5,
+        1.0
+      ],
+      "flags": [
+        [
+          true,
+          false
+        ],
+        [
+          false,
+          false
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "source": "whitecircle",
+      "rewards": [
+        1.0,
+        0.5
+      ],
+      "flags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    }
+  ]
+}

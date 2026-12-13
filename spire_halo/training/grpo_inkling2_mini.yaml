@@ -1,0 +1,63 @@
+# Offline GRPO on SpireEnv combat groups: Inkling-2-Mini, LoRA r16 on the text tower's attention, EP1 on one GPU
+# (H200 141 GB or B200 180 GB). Model, pad token and LoRA targets are those of
+# examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml; this config has not run on a GPU yet.
+# A row is one spire_halo.training.rollout_collector group: one combat decision prompt and each rollout's reply there,
+# scored by the reward its whole combat reached. spire_halo.training.iterative_grpo writes dataset, output_dir and seed
+# per iteration and, from the second on, model_name_or_path: the previous adapter merged into its base, since no
+# offline GRPO key loads an adapter and an adapter directory is refused as a model.
+# Launch: CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#   python scripts/training/grpo/offline.py <this config>
+# agent-docs/models/inkling2.md#inkling-2-mini, agent-docs/training-methods/grpo/offline.md
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- LoRA (the text tower's attention; the vision tower's also names q/k/v_proj) ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset ---
+# A placeholder: the loop writes each iteration's grpo.jsonl here. No test_size: the test split is then the first 100
+# groups, all trained on too, and the loop refuses a batch whose first 100 are all tied, which drop_degenerate_groups
+# would empty; with eval_strategy "no" and no eval examples the split is only tokenized.
+dataset:
+- /path/to/spire_grpo_groups.jsonl
+
+# --- Offline GRPO objective ---
+use_chunked_grpo_logprobs: true  # the 200k vocabulary's full logits are never built
+loss_type: dapo
+advantage_method: z_norm
+policy_gradient_formulation: prob_weighted
+kl_beta: 0.0
+min_log_prob: -3.0
+drop_degenerate_groups: true  # tied groups carry no gradient; the collector reports how many it wrote
+
+# --- Sequence lengths (compact prompts and one-number replies) ---
+max_prompt_length: 2048
+max_completion_length: 64
+
+# --- Training ---
+learning_rate: 3.0e-05  # a LoRA r16 rate; 5e-6 is a full fine-tune's
+lr_scheduler_type: constant  # each iteration is a fresh run of a few steps, which a decay would spend decaying
+# 32 completion rows per optimizer step. The step's shared normalizer skews group weights less as rows per step grow:
+# groups of 4 to 16 rows end about 27% apart at 8 rows and 3% at 64 (agent-docs/training-methods/grpo/offline.md).
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 16
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+num_train_epochs: 1.0
+
+# --- Output ---
+output_dir: /path/to/iteration/trainer  # a placeholder the loop replaces
+save_strategy: steps  # the last step always saves; the run writes its adapter only into checkpoint-<step>/
+save_total_limit: 2
+eval_strategy: "no"
+generate_eval_examples: false  # else every iteration maps a generation pass over the placeholder test split
+logging_steps: 1
+report_to: none

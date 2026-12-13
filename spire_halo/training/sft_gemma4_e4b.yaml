@@ -1,0 +1,55 @@
+# Teacher-distillation SFT warm start for the combat policy: Gemma 4 E4B (dense), LoRA r16 on the language model's
+# attention, one GPU; the model and LoRA settings are grpo_gemma4_e4b.yaml's. Not run on a GPU yet.
+# Each row is one teacher decision from spire_halo.scripts.export_teacher_data's sft_distill.jsonl: `messages` holds the
+# prompt render_observation_prompt builds (system, user) and the teacher's top action as the assistant turn, in the
+# reply format the policy parses (compact: the bare action number). The adapter it writes then starts offline GRPO.
+# Launch: CUDA_VISIBLE_DEVICES=0 python scripts/training/sft.py <this config>
+# agent-docs/models/gemma4.md
+
+# --- Model ---
+model_name_or_path: google/gemma-4-E4B-it
+attn_implementation: sdpa  # the full-attention layers' head_dim 512 rules out every flash kernel
+# No chat_template: E2B and E4B keep their stock template (agent-docs/models/gemma4.md#training-chat-template).
+
+# --- LoRA (as the Gemma 4 attention-LoRA recipes; the vision tower's same-named projections are skipped with a warning) ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Dataset ---
+# A placeholder: the sft_distill.jsonl of a train or fresh export, never of an eval split.
+dataset:
+- /path/to/sft_distill.jsonl
+conversation_field: messages
+assistant_message_template: "<|turn>model\n"  # the stock template's assistant-turn prefix, its generation prompt
+test_size: 0.01
+
+# --- Sequence (compact prompts run about a thousand tokens; packed rows keep their documents apart) ---
+packing: true
+max_length: 4096
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR ---
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 16
+num_train_epochs: 1.0
+
+# --- Checkpointing, eval & logging ---
+output_dir: /path/to/sft/gemma4-e4b-spire  # a placeholder: keep it off the small root filesystem
+save_total_limit: 2
+eval_strategy: steps
+eval_steps: 0.2  # a fraction of the run's steps: five evals at any dataset size
+logging_steps: 1
+report_to: none

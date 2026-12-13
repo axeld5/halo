@@ -1,0 +1,4 @@
+[
+  {"label":"Base","family":"Gemma E2B","method":"base","examples":0,"tokens":0,"steps":0,"offline":"base/offline.json","game":"base/runs.json"},
+  {"label":"SFT","family":"Gemma E2B","method":"SFT","examples":null,"tokens":null,"steps":null,"offline":"sft/offline.json","game":"sft/runs.json"}
+]
