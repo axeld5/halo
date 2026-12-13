@@ -6,7 +6,7 @@ We used Halo to train a LoRA against AlphaDefect’s distribution over legal Iro
 
 **Top-1 teacher agreement rose from 0.28125 to 0.36328125** on 256 development decisions from eight game roots. Three deterministic paired evaluations used one H200, BF16 and batch size one. Training used one Hyperbolic H200. The small-menu panel informed development and cannot establish win rates or generalization to fresh games.
 
-Run from the checkout root in the public Halo image.
+Run from the checkout root in Halo’s public image. The manifest also supports the unmodified base checkout.
 
 ```bash
 python -m competition.transfer.run eval
