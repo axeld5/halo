@@ -81,3 +81,28 @@ def test_unhashable_tokenizer_keeps_per_batch_encoding(tokenizer):
     for _ in range(2):
         assert hf_chat.resolve_continuation_ids(tk, [prompt], [["12"]]) == [[[49, 50]]]
     assert len(tk.calls) == 4
+
+
+@pytest.mark.parametrize(
+    ("model_type", "quant_method", "dequantize"),
+    [("gpt_oss", "mxfp4", True), ("gpt_oss", None, False), ("gpt_oss", "other", False), ("other", "mxfp4", False)],
+)
+def test_gpt_oss_packed_experts_load_dequantized(monkeypatch, model_type, quant_method, dequantize):
+    transformers = pytest.importorskip("transformers")
+    torch = pytest.importorskip("torch")
+    config = transformers.PretrainedConfig()
+    config.model_type = model_type
+    if quant_method:
+        config.quantization_config = {"quant_method": quant_method}
+    monkeypatch.setattr(
+        transformers.AutoTokenizer, "from_pretrained", lambda name: transformers.PreTrainedTokenizerBase()
+    )
+    monkeypatch.setattr(transformers.AutoConfig, "from_pretrained", lambda name: config)
+    monkeypatch.setattr(transformers.AutoModelForCausalLM, "from_pretrained", lambda name, **kwargs: kwargs)
+    _, options = hf_chat.load_hf_chat_model("snapshot", torch_dtype="bfloat16", device_map="cpu")
+    assert options["torch_dtype"] == torch.bfloat16
+    if dequantize:
+        assert isinstance(options["quantization_config"], transformers.Mxfp4Config)
+        assert options["quantization_config"].dequantize is True
+    else:
+        assert "quantization_config" not in options

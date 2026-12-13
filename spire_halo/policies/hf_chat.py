@@ -68,9 +68,17 @@ def load_hf_chat_model(
     config = AutoConfig.from_pretrained(model_name_or_path, **revision)
     multimodal = config.model_type in MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES
     model_class = AutoModelForImageTextToText if multimodal else AutoModelForCausalLM
+    # Match Halo's whole-model loader for both LoRA training and evaluation. On GPU
+    # the default packed GPT-OSS experts can run inference but cannot train.
+    quant = getattr(config, "quantization_config", None)
+    load_options = {}
+    if config.model_type == "gpt_oss" and isinstance(quant, Mapping) and quant.get("quant_method") == "mxfp4":
+        from transformers import Mxfp4Config  # noqa: PLC0415
+
+        load_options["quantization_config"] = Mxfp4Config(dequantize=True)
     # `torch_dtype` rather than `dtype`: transformers 5 still reads it, and 4.x knows no other.
     return tokenizer, model_class.from_pretrained(
-        model_name_or_path, torch_dtype=dtype, device_map=device_map, **revision
+        model_name_or_path, torch_dtype=dtype, device_map=device_map, **revision, **load_options
     )
 
 
