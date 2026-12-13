@@ -1,4 +1,4 @@
-"""Score or train the matched Inkling KL adapter on the frozen 512/256 split."""
+"""Score or train the matched Inkling KL adapter on the frozen decision split."""
 
 import argparse
 import hashlib

@@ -2,7 +2,7 @@ schema: 1
 track: ft-inkling
 partner_tracks: []
 title: Ascension | thinkingmachines/Inkling-2-Mini learns Ironclad decisions
-description: Distill AlphaDefect action probabilities into an attention LoRA with full-vocabulary normalization in Halo. Constrain decoding to legal actions at evaluation.
+description: Distill AlphaDefect probabilities into a LoRA adapter through Halo and score constrained legal choices.
 base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 run:
   command: |-
@@ -13,8 +13,8 @@ run:
     root = Path.cwd()
     with tempfile.TemporaryDirectory() as work:
         if not (root / "competition/transfer/run.py").exists():
-            source = hf_hub_download("axel-darmouni/ascension-transfer", "inkling.zip", repo_type="space", revision="57383616ce2f625848195aa075345415fcd778c9", token=False)
-            if hashlib.sha256(Path(source).read_bytes()).hexdigest() != "248671209be7f97de7fef07de1b051283785641ce00c39b4ffb02e93b99b390f":
+            source = hf_hub_download("axel-darmouni/ascension-transfer", "ink-release.zip", repo_type="space", revision="258dc6294938dd890848d60c77795600e5285aa6", token=False)
+            if hashlib.sha256(Path(source).read_bytes()).hexdigest() != "33a24fd1f82ea152d36d47c01b81ccf664f10301e91954f6431f698d9373da96":
                 raise ValueError("Unexpected evaluation source")
             root = Path(work)
             with zipfile.ZipFile(source) as archive:
@@ -29,11 +29,11 @@ result:
   metric: Top-1 teacher agreement
   unit: fraction
   baseline: 0.2890625
-  value: 0.4140625
+  value: 0.59765625
   repeats: 3
   seed: 42
-  conditions: 256 development decisions on eight roots. Constrained greedy, BF16, batch one. One training seed. Repeats are
-    evaluation runs.
+  conditions: 256 development decisions on eight game roots. BF16 constrained greedy decoding, batch one. One training seed.
+    Checkpoint 1750 after 14,000 decisions of a scheduled 60,000. Keep the 7,500-step learning-rate horizon and use checkpoints/checkpoint-1750.
   points: []
 optimization:
   category: ''
@@ -42,16 +42,16 @@ optimization:
   dataset_reason: ''
   post: ''
 finetune:
-  checkpoint: https://huggingface.co/axel-darmouni/ascension-inkling-kl512
+  checkpoint: https://huggingface.co/axel-darmouni/ascension-inkling-kl60k-step1750
   recipe: competition/transfer/release.json
   command: python -m competition.transfer.run train
-  dataset: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-512
+  dataset: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-60k
   dataset_code: competition/transfer/rebuild.py
   generated_with:
   - 'AlphaDefect: ironclad_ema_v24782.pt'
   - 'Google: gemma-4-E2B-it with Ascension student adapter'
   eval_command: python -m competition.transfer.run eval
-  eval_data: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-512/resolve/9fbe65a430a7e19e81749c3421e8fce65c8fe526/dev.jsonl
+  eval_data: https://huggingface.co/datasets/axel-darmouni/ascension-transfer-60k/resolve/89a1646079654e5ead9134ad3dd818af759d1070/dev.jsonl
   post: ''
 partner:
   used: ''
@@ -79,13 +79,14 @@ agents:
   model: Gemini 4 Neon High
 - name: Claude Code
   model: Claude Opus 5.5
-notes: Three deterministic paired evaluations of one adapter on H200. Training used one Modal B200. The base checkout downloads
-  a hash-verified copy of the evaluation source from the writeup Space.
+notes: Three paired evaluations of one adapter on a Hyperbolic H200 with cached base weights. On unmodified Halo the command
+  downloads a hash-verified evaluator. Checkpoint 1750 after 14,000 decisions of a scheduled 60,000. Keep the 7,500-step
+  learning-rate horizon and use checkpoints/checkpoint-1750.
 limitations: Development panel of narrow menus on eight game roots. Multiple decisions per game. No claim about fresh gameplay
   or general capabilities.
 extra:
   model: "thinkingmachines/Inkling-2-Mini"
+  training_hardware: "Hyperbolic H200"
   model_revision: "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
-  dataset_revision: "9fbe65a430a7e19e81749c3421e8fce65c8fe526"
-  adapter_revision: "bb2999527eb7a96a9e73ee8c5eeca6df5f9466f6"
-  training_hardware: "Modal B200"
+  adapter_revision: "1177271098b09fa58622ed7604d6079a01aec1a6"
+  dataset_revision: "89a1646079654e5ead9134ad3dd818af759d1070"
