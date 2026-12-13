@@ -3,7 +3,7 @@ track: ft-gpt-oss
 partner_tracks: []
 title: Ascension | openai/gpt-oss-20b learns Ironclad decisions
 description: Distill AlphaDefect action probabilities into an attention LoRA through Halo on small legal menus.
-base_commit: f46dfdbb0bd1217101ed308fd449485d0602d01e
+base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 run:
   command: |-
     python -B - <<'PY'
