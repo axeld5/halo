@@ -17,7 +17,7 @@ In the public Halo Blackwell image, use the self-contained `run.command` in [the
 
 ## Reuse and platforms
 
-[Halo](https://github.com/whitecircle/halo), [Gemma](https://huggingface.co/google/gemma-4-E2B-it), [AlphaDefect](https://github.com/hmty-CHEN/AlphaDefect-Public) and Mega Crit’s Slay the Spire 2. Modal provided training and inference. Daytona ran CPU gameplay. [Lovable](https://ascension-halo.lovable.app) hosts the paired game explorer. A separate [Halo GRPO experiment](../spire_halo/evaluation/POTION_CONTROLS.md) used White Circle rewards and found similar agreement with a conservation rule.
+[Halo](https://github.com/whitecircle/halo), [Gemma](https://huggingface.co/google/gemma-4-E2B-it), [AlphaDefect](https://github.com/hmty-CHEN/AlphaDefect-Public) and Mega Crit’s Slay the Spire 2. Modal provided training and inference. Daytona ran CPU gameplay. [Lovable](https://ascension-halo.lovable.app) hosts the paired game explorer. [Nebius Token Factory](ascension/NEBIUS.md) generated candidate preferences for a separate label audit. These labels did not train Gemma. A separate [Halo GRPO experiment](../spire_halo/evaluation/POTION_CONTROLS.md) used White Circle rewards and found similar agreement with a conservation rule.
 
 ## Acknowledgment
 
