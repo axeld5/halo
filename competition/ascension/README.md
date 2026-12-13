@@ -24,6 +24,40 @@ The canonical evaluator stably sorts decisions by total prompt character count, 
 
 The fixed panel covers eight development games and informed selection. It is separate from the [autonomous gameplay panel](scale_development.json), where each array lists games in matching seed order and the columns are defined in the file. The base row used A10. The same seed need not give the same encounter at another difficulty.
 
+## Fresh A10 gameplay
+
+[Paired game outcomes](fresh_a10.csv) cover the same 256 fresh draws per adapter in eight blocks of 32. Each draw number identifies a shared starting seed. The columns give final floor, acts cleared and decisions. Three acts means a full victory. All 768 games completed with zero invalid actions. Every game counted, including those after the first win. These are separate from the 25 development games and the sealed final split.
+
+| Adapter | Mean floor | Act 1 clears | Act 2 clears | Full wins | Decisions |
+|---|---:|---:|---:|---:|---:|
+| G0 · released 180k | 15.17 | 45 | 6 | 1 | 46,966 |
+| G6U · uniform | 18.57 | 86 | 12 | 0 | 56,513 |
+| G6T · timing | 18.79 | 85 | 17 | 0 | 57,655 |
+
+G0 is the public checkpoint. G6U and G6T are experimental DAgger continuations of G0, each trained for 1,024 Halo updates on 16,384 student-state examples labeled by the teacher. G6T substituted 986 examples to emphasize potion timing. These comparisons describe measured outcomes. The two experimental checkpoints are outside the released training recipe.
+
+Modal ran greedy inference on B200 with dynamic batches of up to eight independent games. Forced choices advanced automatically. No teacher, search or manual corrections were used during play. The fixed panel commitment has SHA-256 `d347e9377c192a78db85766173f93dbe8f8f95dfa7109e007f251c02c18b5d46`. The draw labels omit seed values and private traces.
+
+The public adapter won draw 136 on floor 49. Two native engine replays verified all 652 decisions. A separate B200 execution of draws 129–160 matched all 7,182 decisions in the original block. Preserving batch membership matters. The repeat does not add another win. The primary outcome was a full win, and a single win cannot establish superiority. Mean floor measures progression.
+
+To recompute the secondary paired floor differences, resample whole blocks with replacement. The 95% percentile intervals are approximate with only eight blocks. Run from the repository root.
+
+```python
+import csv
+import random
+from statistics import mean
+
+with open("competition/ascension/fresh_a10.csv") as f:
+    rows = list(csv.DictReader(f))
+
+for a, b in [("g6u", "g0"), ("g6t", "g0"), ("g6t", "g6u")]:
+    delta = [int(r[a + "_floor"]) - int(r[b + "_floor"]) for r in rows]
+    blocks = [mean(delta[i:i + 32]) for i in range(0, 256, 32)]
+    rng = random.Random(42)
+    boot = sorted(mean(rng.choices(blocks, k=8)) for _ in range(10000))
+    print(a, b, mean(delta), boot[249], boot[9749])
+```
+
 ## Menu-size analysis
 
 [Per-game counts](menu_counts.csv) follow the first appearance of each game in the public panel. The short group has 2–8 legal actions and the wide group has at least 9. Each triple lists decisions, base matches and adapter matches. There are no forced actions in this panel. The split was exploratory.
