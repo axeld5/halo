@@ -18,3 +18,11 @@ Pass every relevant compact held-out split with `--heldout`. A shared root fails
 The newest copy of a repeated visible state wins. Sampling cycles through rounds, then teacher action categories, then roots, without replacement. Categories separate potion use and hold, Rest and Smith, other campfire choices, and other decisions by teacher disagreement. Exhausted categories yield their slots. Long runs cannot consume an entire category ahead of shorter runs. A shortfall fails the build.
 
 Only `train_kl_distill.jsonl` goes to the compact KL training stage. It contains the original prompt, ordered legal completions and teacher probabilities with a seed and unique ID. Keep `provenance.jsonl` private for source lookup by ID. The manifest records input hashes, policy details, sampling counts and both output hashes. No checkpoint is trained or uploaded here.
+
+### Previous choice experiment
+
+To add context to compact Ironclad CardSelect prompts, run
+`python -m spire_halo.scripts.previous_choice --screen SCREEN --manifest-sha256 SHA256 --train SAMPLE --out NEW_FILE`.
+Use the trusted digest of the ordered, replay-verified V1 training screen manifest. The transform looks up the preceding retained decision from that same episode and uses the action the student actually took. Gaps in the screen leave the prompt unchanged. Sampling order and teacher targets are preserved.
+
+Pair models trained on this view with `--previous-choice` in the colocated Act 1 collector. This flag is opt-in. Measure the effect on matched games before using the view in a full-game study.

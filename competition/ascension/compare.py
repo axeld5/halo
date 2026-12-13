@@ -1,82 +1,94 @@
-"""Score the frozen Gemma base and 180k adapter on the same development decisions."""
+"""Score the frozen Gemma base and compact adapter on the same development decisions."""
 
 import argparse
 import hashlib
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 RELEASE = {
-    "dataset": ("axel-darmouni/ascension-ironclad-180k", "cbd1ae235b0f56dfcec80571cea4e71c7d8b8b5d"),
-    "adapter": ("axel-darmouni/ascension-gemma-e2b-180k", "45808a8f8c8a7ad5a8b368e8413e21400c708a5d"),
+    "dataset": ["axel-darmouni/ascension-ironclad-compact595", "5ffd8f41c8b192cc5d1c1add779921b16839fcd3"],
+    "adapter": ["axel-darmouni/ascension-gemma-e2b-compact595", "59ba567e5c6b16710c4f6d4ebc8cda9dfc130704"],
 }
 
-
-def fetch(bundle, training=False):
-    from huggingface_hub import hf_hub_download  # noqa: PLC0415
-
-    recipe = json.loads(Path(__file__).with_name("scale_recipe.json").read_text())
-    for name, expected in recipe["sha256"].items():
-        folder, filename = name.split("/")
-        if filename == "targets.bin" or (folder == "dataset" and filename != "eval_decisions.jsonl" and not training):
-            continue
-        repo, revision = RELEASE[folder]
-        path = hf_hub_download(
-            repo,
-            filename,
-            repo_type="dataset" if folder == "dataset" else "model",
-            revision=revision,
-            token=False,
-            local_dir=bundle / folder,
-        )
-        with Path(path).open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
-                raise ValueError(f"Digest mismatch for {name}")
+MODEL = "google/gemma-4-E2B-it"
+REV = "4adf15748de9e1a0097b6274cee9c15836c41c37"
 
 
 def main():
+    from huggingface_hub import hf_hub_download, snapshot_download  # noqa: PLC0415
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prepare-training", type=Path, help="Download inputs and rebuild the token cache, then stop")
+    parser.add_argument("--train", action="store_true")
+    parser.add_argument("--scratch", type=Path, default=Path(tempfile.gettempdir()))
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    bundle = args.prepare_training or Path(tempfile.mkdtemp(prefix="ascension-score-"))
-    bundle = bundle.resolve()
-    if bundle.is_relative_to(root):
-        parser.error("Choose storage outside the checkout")
-    fetch(bundle, training=args.prepare_training is not None)
-    if args.prepare_training:
-        from transformers import AutoTokenizer  # noqa: PLC0415
-
-        plan = Path(__file__).with_name("scale_plan.json")
-        recipe = json.loads(plan.read_text())["recipe"]
-        AutoTokenizer.from_pretrained(recipe["model"], revision=recipe["revision"], token=False)
-        if not (bundle / "dataset/targets.bin").exists():
-            subprocess.run(
-                [sys.executable, "-m", "spire_halo.scripts.rebuild_targets", plan, bundle / "dataset"],
-                check=True,
-                cwd=root,
-            )
-        subprocess.run(
-            [sys.executable, "competition/ascension/run.py", "verify", bundle, "--scale"], check=True, cwd=root
+    if args.scratch.resolve().is_relative_to(root):
+        parser.error("Use scratch outside the checkout")
+    work = Path(tempfile.mkdtemp(prefix="compact-gemma-", dir=args.scratch)).resolve()
+    sys.stdout.write(f"Output directory {work}\n")
+    spec = json.loads(Path(__file__).with_name("compact_recipe.json").read_text())
+    for name, digest in spec["sha256"].items():
+        group, file = name.split("/")
+        if (group == "adapter" and args.train) or (file == "train_kl_distill.jsonl" and not args.train):
+            continue
+        repo, revision = RELEASE[group]
+        path = hf_hub_download(
+            repo,
+            file,
+            revision=revision,
+            token=False,
+            repo_type="dataset" if group == "dataset" else "model",
+            local_dir=work / group,
         )
-        return
-    results = {}
-    for mode in ("base", "adapter"):
+        with open(path, "rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != digest:
+                raise ValueError(f"Digest mismatch for {name}")
+    snap = Path(
+        snapshot_download(
+            MODEL,
+            revision=REV,
+            token=False,
+            allow_patterns=["*.json", "*.jinja", "*.safetensors"],
+            ignore_patterns=["*/**"],
+        )
+    )
+    cache = work / "hub"
+    store = cache / ("models--" + MODEL.replace("/", "--"))
+    dest = store / "snapshots" / REV
+    dest.mkdir(parents=True)
+    for f in snap.iterdir():
+        if f.is_file() and f.suffix in {".json", ".jinja", ".safetensors"}:
+            shutil.copyfile(f, dest / f.name)
+    (store / "refs").mkdir()
+    (store / "refs/main").write_text(REV)
+    env = dict(
+        os.environ,
+        HF_HOME=str(work),
+        HF_HUB_CACHE=str(cache),
+        HF_HUB_OFFLINE="1",
+        WANDB_MODE="disabled",
+        PYTHONPATH=str(root),
+        TOKENIZERS_PARALLELISM="false",
+    )
+    cmd = spec["arguments"]
+    for k in ("--train-data", "--eval-data"):
+        i = cmd.index(k) + 1
+        cmd[i] = str(work / "dataset" / cmd[i])
+    cmd[cmd.index("--out-dir") + 1] = str(work / "result")
+    if args.train:
+        subprocess.run([sys.executable, "-m", "spire_halo.scripts.colab_canary", *cmd], env=env, cwd=root, check=True)
+    else:
         subprocess.run(
-            [sys.executable, "competition/ascension/run.py", mode, bundle, "--scale", "--scratch", bundle],
-            check=True,
+            [sys.executable, "-B", "-m", "competition.ascension.score_compact", str(work)],
+            env=env,
             cwd=root,
+            check=True,
         )
-        scores = list(bundle.glob("ascension-*/score.json"))
-        if len(scores) != 1:
-            raise ValueError("Expected one new score file")
-        score = (
-            scores[0].parent.rename(bundle / mode) if mode == "base" else scores[0].parent.rename(bundle / "trained")
-        )
-        results[mode] = json.loads((score / "score.json").read_text())["top1_teacher_agreement"]
-    sys.stdout.write(json.dumps({"directory": str(bundle), "agreement": results}) + "\n")
 
 
 if __name__ == "__main__":

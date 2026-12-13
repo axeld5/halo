@@ -1,272 +1,126 @@
-# Halo Competition submission: competition/submission.yaml. You fill it in your private copy and hand it in
-# with your final code in your public fork. competition/SUBMISSION.md goes with it: the compact description
-# of your submission.
-#
-# One file for every track. Fill sections 1 to 3 and section 7 for every track, section 4 (optimization) or 5
-# (post-training) for your track, and section 6 if you list partner_tracks. Leave the other sections as they
-# are. Section 7 also says which submission is judged.
-#
-# You submit by pushing your final code, with this file filled in, to your public fork before the cutoff,
-# Dec 13, 11:59 PM PT (Dec 14, 7:59 AM UTC). Pull requests are not submissions, and nothing replies when you push. The judges
-# rerun and measure your submission after the cutoff.
-#
-# Nothing checks this file before then. Keep to the fields below and to the type of each value: a key this
-# file does not have (outside `extra`), a quoted number or a YAML error makes the whole file unreadable.
-
 schema: 1
-
-# ------------------------------------------------------------------------------------------------------------
-# 1. What this is                                                                               (every track)
-# ------------------------------------------------------------------------------------------------------------
-
-# Your track ID, for example opt-gemma or ft-gpt-oss. There are two kinds:
-#   optimization    opt-<model>   make Halo train that model faster or with less memory
-#   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
-# The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: "ft-gemma"
-
-# Best-use tracks this project also enters, one per partner platform you used:
-#   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
-# They aren't separate projects. Each is judged on its own.
-partner_tracks: ["modal", "white-circle", "lovable", "nebius", "openrouter"]
-
-# One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Ascension | Teaching Gemma to play Slay the Spire 2"
-
-# What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Distill AlphaDefect action distributions into Gemma with Halo and measure play across three difficulties. A separate offline GRPO study tests White Circle rewards against a conservation rule."
-
-# The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
-# characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
-# and the submitted commit is your submission.
+track: ft-gemma
+partner_tracks:
+- modal
+- white-circle
+- lovable
+- nebius
+- openrouter
+title: Ascension | Compact action labels for Gemma 4 E2B
+description: Distill AlphaDefect action probabilities through Halo. Compact labels increase soft supervision coverage. Evaluate
+  imitation and complete games independently.
 base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
-
-# ------------------------------------------------------------------------------------------------------------
-# 2. How we run it                                                                              (every track)
-# ------------------------------------------------------------------------------------------------------------
-# We run this from a clean checkout on the public Halo image of the release base_commit is on (1.3.0 before the
-# branch moved to 1.3.1, 1.3.1 after), on a single node, and compare with what you
-# report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
-# time your command runs at least twice on the base commit and twice on yours, so keep it to a few minutes.
-# The same command runs on the base commit, so use only scripts and config keys that exist there: Halo refuses
-# a config key no config declares. The rerun has no tokens and installs nothing (a change to pyproject.toml or
-# uv.lock is not installed), so download only public models and data and turn logging off (--report_to=none).
-# Files can lose their executable bit on the way: call scripts through an interpreter (bash run.sh).
-# With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
-# an rl or weight-sync row (README, "Measuring an optimization").
 run:
   command: |-
-    python -c 'import hashlib
-    import json
-
-    import torch
-    from huggingface_hub import hf_hub_download, snapshot_download
-    from peft import PeftModel
-    from transformers import AutoModelForImageTextToText, AutoTokenizer, GenerationConfig
-
-    torch.manual_seed(42)
-    data = hf_hub_download(
-        "axel-darmouni/ascension-ironclad-180k",
-        "eval_decisions.jsonl",
-        repo_type="dataset",
-        revision="cbd1ae235b0f56dfcec80571cea4e71c7d8b8b5d",
-        token=False,
-    )
-    adapter = snapshot_download(
-        "axel-darmouni/ascension-gemma-e2b-180k",
-        revision="45808a8f8c8a7ad5a8b368e8413e21400c708a5d",
-        token=False,
-    )
-    with open(data, encoding="utf-8") as stream:
-        rows = list(map(json.loads, stream))
-    base = "google/gemma-4-E2B-it"
-    options = dict(revision="4adf15748de9e1a0097b6274cee9c15836c41c37", token=False)
-    tok = AutoTokenizer.from_pretrained(base, padding_side="left", **options)
-    model = AutoModelForImageTextToText.from_pretrained(
-        base, torch_dtype=torch.bfloat16, device_map="auto", **options
-    ).eval()
-    eos = sorted(set(model.generation_config.eos_token_id) | {tok.eos_token_id})
-    config = GenerationConfig(
-        max_new_tokens=32, do_sample=False, temperature=1.0, top_p=1.0, eos_token_id=eos, pad_token_id=tok.pad_token_id
-    )
-    labels = {
-        i: tok.encode(str(i), add_special_tokens=False) for i in {a for row in rows for a in row["legal_action_ids"]}
-    }
-
-
-    @torch.inference_mode()
-    def decide(batch):
-        texts = [tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True) for r in batch]
-        inputs = tok(
-            texts,
-            padding=True,
-            add_special_tokens=False,
-            return_tensors="pt",
-            return_token_type_ids=False,
-        )
-        ids, mask = inputs.input_ids.cuda(), inputs.attention_mask.cuda()
-        legal = [r["legal_action_ids"] for r in batch]
-        if all(len(labels[a]) == 1 for actions in legal for a in actions):
-            pos = (mask.cumsum(-1) - 1).clamp(min=0)
-            scores = model(
-                input_ids=ids,
-                attention_mask=mask,
-                position_ids=pos,
-                logits_to_keep=1,
-                use_cache=False,
-            ).logits[:, -1]
-            ordered = [sorted((labels[a][0], a) for a in options) for options in legal]
-            return [
-                options[row[[t for t, a in options]].argmax().item()][1]
-                for row, options in zip(scores, ordered, strict=True)
-            ]
-
-        def allow(i, seq):
-            prefix = seq[ids.shape[1] :].tolist()
-            if set(prefix).intersection(eos):
-                return eos
-            replies = [labels[a] for a in legal[i]]
-            choices = {t[len(prefix)] for t in replies if len(t) > len(prefix) and t[: len(prefix)] == prefix}
-            return sorted(choices.union(eos if prefix in replies else []))
-
-        out = model.generate(
-            input_ids=ids,
-            attention_mask=mask,
-            generation_config=config,
-            prefix_allowed_tokens_fn=allow,
-        )
-        return list(map(int, tok.batch_decode(out[:, ids.shape[1] :], skip_special_tokens=True)))
-
-
-    for name in ("base", "adapter"):
-        if name == "adapter":
-            model = PeftModel.from_pretrained(model, adapter, adapter_name="adapter_1").eval()
-        order = sorted(range(len(rows)), key=lambda i: sum(len(m["content"]) for m in rows[i]["prompt"]))
-        actions = [None] * len(rows)
-        for start in range(0, len(rows), 16):
-            batch = order[start : start + 16]
-            for i, action in zip(batch, decide([rows[j] for j in batch]), strict=True):
-                actions[i] = action
-        pairs = list(zip(rows, actions, strict=True))
-        assert all(a in r["legal_action_ids"] for r, a in pairs)
-        hits = sum(r["teacher_probs"][a] >= max(r["teacher_probs"]) - 1e-12 for r, a in pairs)
-        digest = hashlib.sha256(json.dumps([[r["id"], a] for r, a in pairs]).encode()).hexdigest()
-        print(
-            json.dumps(
-                dict(
-                    policy=name,
-                    hits=hits,
-                    total=len(rows),
-                    agreement=hits / len(rows),
-                    choices_sha256=digest,
-                )
-            )
-        )'
-  config: "competition/ascension/scale_recipe.json"
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: "B200"
-  minutes: 2.4774482957666666     # how long the command takes on that hardware
-
-# ------------------------------------------------------------------------------------------------------------
-# 3. What you measured                                                                          (every track)
-# ------------------------------------------------------------------------------------------------------------
-# Your own numbers. Ours are the ones that count; if they are far from yours, we ask you to fix the
-# submission before we score it. Measure the base commit and your commit in the same job, with the same seed
-# and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
-# and compare.py report prints the block for this section (README, "Measuring an optimization").
+    python -B - <<'PY'
+    import hashlib, subprocess, sys, tempfile, zipfile
+    from pathlib import Path
+    from huggingface_hub import hf_hub_download
+    root = Path.cwd()
+    with tempfile.TemporaryDirectory() as work:
+        if not (root / "competition/ascension/score_compact.py").exists():
+            source = hf_hub_download("axel-darmouni/ascension-gemma-e2b-compact595", "evaluator.zip", revision="57bec37299e3f86a9bb030d46387e8aba590f3a4", token=False)
+            if hashlib.sha256(Path(source).read_bytes()).hexdigest() != "3a4a07c3d0990e123883c698801d5ad4fbd4fd895c469e16cd7eb128ca6ddb52":
+                raise ValueError("Unexpected evaluation source")
+            root = Path(work)
+            with zipfile.ZipFile(source) as archive:
+                archive.extractall(root)
+        subprocess.run([sys.executable, "-B", "-m", "competition.ascension.compare"], cwd=root, check=True)
+    PY
+  config: competition/ascension/compact_recipe.json
+  gpus: 1
+  hardware: H200
+  minutes: 1.1166666666666667
 result:
-  metric: "Top-1 teacher agreement"
-  unit: "fraction"
-  baseline: 0.260632183908046
-  value: 0.6551724137931034
+  metric: Top-1 teacher agreement
+  unit: fraction
+  baseline: 0.25775862068965516
+  value: 0.7261494252873564
   repeats: 3
   seed: 42
-  conditions: "Development only. One B200. Same 3480 fixed decisions across eight games, batch 16 after stable sorting by total prompt characters, constrained greedy decoding, teacher ties accepted. Three calls in one job with frozen weights. One training seed."
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
-
-# ------------------------------------------------------------------------------------------------------------
-# 4. Optimization tracks                                                                         (opt-* only)
-# ------------------------------------------------------------------------------------------------------------
+  conditions: Gemma 4 E2B IT, H200 BF16. 3480 teacher decisions across eight development games, batch 16, compact labels and
+    mixed-menu scoring. Greedy legal choices. 595505 training decisions, 37220 updates.
+  points: []
 optimization:
-  # One of: data-processing | tokenization | sft-step-time | async-rl | weight-sync | other
-  # A reference row gives it (README, "Measuring an optimization").
-  # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
-  # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
-  category: ""
-  # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
-  # explain why in `dataset_reason`.
-  dataset: ""
-  subset: ""
-  dataset_reason: ""
-  post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
-                    # optimization, with a link to your writeup. Recommended for your final submission.
-
-# ------------------------------------------------------------------------------------------------------------
-# 5. Post-training tracks                                                                         (ft-* only)
-# ------------------------------------------------------------------------------------------------------------
+  category: ''
+  dataset: ''
+  subset: ''
+  dataset_reason: ''
+  post: ''
 finetune:
-  checkpoint: "https://huggingface.co/axel-darmouni/ascension-gemma-e2b-180k"
-                        # make it public for your final submission.
-  recipe: "competition/ascension/scale_recipe.json"
-  command: "python competition/ascension/run.py train --scale \"$BUNDLE\""
-  dataset: "https://huggingface.co/datasets/axel-darmouni/ascension-ironclad-180k"
-  dataset_code: "competition/ascension/rebuild_scale.py"
-  generated_with: ["AlphaDefect: ironclad_ema_v24782.pt"]
-  eval_command: "python competition/ascension/compare.py"
-  eval_data: "https://huggingface.co/datasets/axel-darmouni/ascension-ironclad-180k/resolve/cbd1ae235b0f56dfcec80571cea4e71c7d8b8b5d/eval_decisions.jsonl"
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
-                        # about what you fine-tuned with Halo, with a link to your writeup
-
-# ------------------------------------------------------------------------------------------------------------
-# 6. Best-use tracks                                                               (anything in partner_tracks)
-# ------------------------------------------------------------------------------------------------------------
-# Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
-# much, and why. A platform you don't disclose there can't count toward its partner's track.
+  checkpoint: https://huggingface.co/axel-darmouni/ascension-gemma-e2b-compact595
+  recipe: competition/ascension/compact_recipe.json
+  command: python competition/ascension/compare.py --train
+  dataset: https://huggingface.co/datasets/axel-darmouni/ascension-ironclad-compact595
+  dataset_code: competition/ascension/rebuild_compact.py
+  generated_with:
+  - 'AlphaDefect: ironclad_ema_v24782.pt'
+  eval_command: python competition/ascension/compare.py
+  eval_data: https://huggingface.co/datasets/axel-darmouni/ascension-ironclad-compact595/resolve/5ffd8f41c8b192cc5d1c1add779921b16839fcd3/eval_decisions.jsonl
+  post: ''
 partner:
-  used: "Modal ran 11250 B200 updates, three paired B200 evaluations, clean-checkout repeats and H100 gameplay. Modal also ran 768 fresh B200 A10 games across three adapters and repeated the public winner’s 32-game block. White Circle scored 5217 messages, including 26 used for preferences in a separate six-update H100 Halo offline GRPO arm. Daytona supplied CPU workers for 50 paired A10 games. Lovable built and hosts one interactive explorer of 768 B200 games on 256 shared draws with local CSV comparison. Nebius Token Factory returned 256 synthetic preferences from Qwen and Inkling on 64 training menus in both orders (268 attempts, 114,652 input and 2,890 completion tokens in scored responses). A separate Nebius replay study used 374 Qwen3 and GPT-OSS responses on 77 training cases including 66 follow-ups (129,942 input and 178,936 completion tokens). Nebius also served 222 responses for the A10 comparison. OpenRouter served 836 responses across seven endpoints to compare fixed positions and live A10 play. Hugging Face Jobs ran two 16-update H200 continuations testing 39 Nebius-derived targets against teacher supervision and a separate 618-screen diagnostic, 403 H200 seconds combined."
-  url: "https://ascension-halo.lovable.app"           # where to look at what you built, for example a demo
-  video: ""
-
-# ------------------------------------------------------------------------------------------------------------
-# 7. Which submission is judged, and the rest                                                   (every track)
-# ------------------------------------------------------------------------------------------------------------
-# WHICH SUBMISSION IS JUDGED. READ THIS.
-#   - One submission per track is judged for places, for the whole competition.
-#   - It is the last commit that your public fork holds at the cutoff on the branch competition/SUBMISSION.md
-#     names. An earlier commit is not judged, even if it performed better, so be careful with what you push
-#     last. Set final_review: true in that commit: it marks the version you hand in and makes `writeup`
-#     required.
-#   - About every 30 minutes the competition's GitHub App reads the newest commit of each pushed branch and
-#     keeps the time it first saw it, so push your final version as soon as the work is done.
-#   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
-#     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
-#     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
+  used: Hugging Face Jobs trained the compact policy for 37220 updates on one H200. Hyperbolic provided an H200 for three
+    public release replays. The preceding 180K and auxiliary studies used the following services. Modal ran 11250 B200 updates,
+    three paired B200 evaluations, clean-checkout repeats and H100 gameplay. Modal also ran 768 fresh B200 A10 games across
+    three adapters and repeated the public winner’s 32-game block. White Circle scored 5217 messages, including 26 used for
+    preferences in a separate six-update H100 Halo offline GRPO arm. Daytona supplied CPU workers for 50 paired A10 games.
+    Lovable built and hosts one interactive explorer of 768 B200 games on 256 shared draws with local CSV comparison. Nebius
+    Token Factory returned 256 synthetic preferences from Qwen and Inkling on 64 training menus in both orders (268 attempts,
+    114,652 input and 2,890 completion tokens in scored responses). A separate Nebius replay study used 374 Qwen3 and GPT-OSS
+    responses on 77 training cases including 66 follow-ups (129,942 input and 178,936 completion tokens). Nebius also served
+    222 responses for the A10 comparison. OpenRouter served 836 responses across seven endpoints to compare fixed positions
+    and live A10 play. Hugging Face Jobs ran two 16-update H200 continuations testing 39 Nebius-derived targets against teacher
+    supervision and a separate 618-screen diagnostic, 403 H200 seconds combined.
+  url: https://ascension-halo.lovable.app
+  video: ''
 final_review: false
-# TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
-# submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
-# Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
-# the sessions you used for this submission.
-#   1. Remove secrets: run a scanner such as `trufflehog filesystem ./trajectories`, then redact what it finds.
-#   2. Compress: tar -czf trajectories.tar.gz trajectories/
-#   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
-#      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
-#      for example trajectories.tar.gz.
 trajectories: []
-builds_on: ["A10 diagnostic endpoints served on 2026-12-13 via OpenRouter and Nebius Token Factory (provider mapping in frontier_usage.csv): anthropic/claude-fable-5.2, anthropic/claude-opus-5.5, deepseek-ai/DeepSeek-V4.1-Flash-1017, google/gemini-3.8-flash, google/gemini-4-carbon, openai/gpt-5.6-sol, openai/gpt-6.2-sol, openai/gpt-6.3-astra, zai-org/GLM-5.4", "Nebius Token Factory hosted Qwen/Qwen3-30B-A3B-Instruct-2507 and openai/gpt-oss-120b for the replay study on 2026-12-13", "Nebius Token Factory hosted Qwen/Qwen3-30B-A3B-Instruct-2507 and thinkingmachines/Inkling-2-Small for the auxiliary preference audit on 2026-12-13", "Halo 1.3.1 https://github.com/whitecircle/halo", "google/gemma-4-E2B-it 4adf15748de9e1a0097b6274cee9c15836c41c37 https://huggingface.co/google/gemma-4-E2B-it", "AlphaDefect ironclad_ema_v24782.pt https://github.com/hmty-CHEN/AlphaDefect-Public", "Mega Crit Slay the Spire 2 v0.114.0 https://www.slaythespire2.com/"]
-writeup: "https://huggingface.co/spaces/axel-darmouni/ascension"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
-                    # without signing in. Required with final_review: true. Keep it online until results
-                    # are out. Cover: what you did and why, method, results, how to
-                    # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
-                    # a "Platforms used" section.
-artifacts: ["competition/ascension/FRONTIER.md", "competition/ascension/paired_frontier.csv", "competition/ascension/frontier_games.csv", "competition/ascension/frontier_usage.csv", "competition/ascension/RESCUE.md", "competition/ascension/rescue_panel.csv", "competition/ascension/rescue_requests.csv", "competition/ascension/NEBIUS.md", "competition/ascension/nebius_votes.csv", "competition/ascension/fresh_a10.csv", "competition/ascension/menu_counts.csv", "competition/ascension/portable.json", "competition/ascension/scale_development.json", "competition/ascension/scale_plan.json", "competition/ascension/scale_recipe.json", "competition/ascension/repeats.json", "competition/ascension/potion_rewards.json", "competition/ascension/README.md", "spire_halo/evaluation/potion_controls.csv", "spire_halo/evaluation/POTION_CONTROLS.md"]
-agents: [{"name": "Codex", "model": "GPT-6"}, {"name": "Codex", "model": "gpt-6.3-astra"}, {"name": "Antigravity", "model": "Gemini 4 Neon High"}, {"name": "Claude Code", "model": "Claude Opus 5.5"}]
-notes: "Development release. Use finetune.eval_command on the submission branch. Training preparation is in competition/ascension/README.md. The original 180k training resumed at update 1750. Modal and White Circle results come from distinct experiments."
-limitations: "Reused development games. Ironclad only. The 180k adapter won 0/25 development A10 games and 1/256 fresh A10 games. The final split remains sealed. The 180k adapter used imitation only. The White Circle experiment used a separate corrected 60k parent."
-# Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
-# model and GPU type. If you measured with a reference row, also name it as `reference_row`.
-# Every value under `extra` is a quoted string.
-extra: {model: "google/gemma-4-E2B-it"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+builds_on:
+- 'A10 diagnostic endpoints served on 2026-12-13 via OpenRouter and Nebius Token Factory (provider mapping in frontier_usage.csv):
+  anthropic/claude-fable-5.2, anthropic/claude-opus-5.5, deepseek-ai/DeepSeek-V4.1-Flash-1017, google/gemini-3.8-flash, google/gemini-4-carbon,
+  openai/gpt-5.6-sol, openai/gpt-6.2-sol, openai/gpt-6.3-astra, zai-org/GLM-5.4'
+- Nebius Token Factory hosted Qwen/Qwen3-30B-A3B-Instruct-2507 and openai/gpt-oss-120b for the replay study on 2026-12-13
+- Nebius Token Factory hosted Qwen/Qwen3-30B-A3B-Instruct-2507 and thinkingmachines/Inkling-2-Small for the auxiliary preference
+  audit on 2026-12-13
+- Halo 1.3.1 https://github.com/whitecircle/halo
+- google/gemma-4-E2B-it 4adf15748de9e1a0097b6274cee9c15836c41c37 https://huggingface.co/google/gemma-4-E2B-it
+- AlphaDefect ironclad_ema_v24782.pt https://github.com/hmty-CHEN/AlphaDefect-Public
+- Mega Crit Slay the Spire 2 v0.114.0 https://www.slaythespire2.com/
+writeup: https://huggingface.co/spaces/axel-darmouni/ascension
+artifacts:
+- competition/ascension/FRONTIER.md
+- competition/ascension/paired_frontier.csv
+- competition/ascension/frontier_games.csv
+- competition/ascension/frontier_usage.csv
+- competition/ascension/RESCUE.md
+- competition/ascension/rescue_panel.csv
+- competition/ascension/rescue_requests.csv
+- competition/ascension/NEBIUS.md
+- competition/ascension/nebius_votes.csv
+- competition/ascension/fresh_a10.csv
+- competition/ascension/menu_counts.csv
+- competition/ascension/portable.json
+- competition/ascension/scale_development.json
+- competition/ascension/scale_plan.json
+- competition/ascension/scale_recipe.json
+- competition/ascension/repeats.json
+- competition/ascension/potion_rewards.json
+- competition/ascension/README.md
+- spire_halo/evaluation/potion_controls.csv
+- spire_halo/evaluation/POTION_CONTROLS.md
+- competition/ascension/compact_games.csv
+agents:
+- name: Codex
+  model: GPT-6
+- name: Codex
+  model: gpt-6.3-astra
+- name: Antigravity
+  model: Gemini 4 Neon High
+- name: Claude Code
+  model: Claude Opus 5.5
+notes: Three paired H200 replays of the same saved weights, one on the unchanged checkout using a pinned evaluator. Base model
+  cached. Gameplay uses a separate 256-game panel. The historical 180K study underlies the partner experiments.
+limitations: Single training seed. Development panel reused for model selection. Compact gameplay was added after the numeric
+  comparison. The uncertainty interval for the victory difference includes zero. The game is required for new rollouts.
+extra:
+  model: "google/gemma-4-E2B-it"

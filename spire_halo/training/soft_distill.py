@@ -72,6 +72,7 @@ class SoftDistillConfig:
     bucket_updates: int = 1
     adaptive_max_rows: int = 0
     compact_labels: bool = False
+    retain_activation_slots: int = 0
 
     def __post_init__(self) -> None:
         if self.loss_type not in get_args(LossType):
@@ -94,6 +95,8 @@ class SoftDistillConfig:
             and self.batch_size < self.adaptive_max_rows < 2 * self.batch_size
         ):
             raise ValueError("adaptive_max_rows requires sorting, two batches and a cap between batch and update size")
+        if type(self.retain_activation_slots) is not int or self.retain_activation_slots < 0:
+            raise ValueError("retain_activation_slots must be a nonnegative integer")
         if self.compact_labels and self.loss_type != "kl":
             raise ValueError("compact_labels requires KL")
         validate_entropy_weight_alpha(self.entropy_weight_alpha)
@@ -232,6 +235,8 @@ def run_soft_distill(
     `mid_eval`. Raises ValueError on rows the loss cannot read or an eval cadence with no callback, RuntimeError on a
     non-finite loss, or a non-finite gradient norm outside float16 loss scaling.
     """
+    if config.retain_activation_slots and (not halo_training or packed_targets is not None):
+        raise ValueError("Activation control requires an unpacked Halo schedule")
     if config.compact_labels and (not halo_training or packed_targets is not None):
         raise ValueError("Compact labels require unpacked Halo rows")
     if not halo_training and (config.legal_mass_weight != 1 or config.bucket_updates != 1 or config.adaptive_max_rows):

@@ -186,6 +186,11 @@ def _parse_args(argv: list[str] | None) -> tuple[argparse.Namespace, list[dict[s
     add_policy_arguments(parser)
     parser.set_defaults(prompt_mode=None)  # the rows' own prompt mode unless one is named
     parser.add_argument("--eval-data", type=Path, required=True, help="an eval_decisions.jsonl")
+    parser.add_argument(
+        "--score-mixed-batches",
+        action="store_true",
+        help="reuse first-token scores for eligible rows in mixed greedy HF evaluation batches",
+    )
     parser.add_argument("--batch-size", type=int, default=1, help="prompts per backend call")
     parser.add_argument("--out", type=Path, help="write the summary JSON here")
     parser.add_argument("--decisions-out", type=Path, help="write one decision per teacher row")
@@ -207,6 +212,8 @@ def _parse_args(argv: list[str] | None) -> tuple[argparse.Namespace, list[dict[s
         if not args.compare_decisions.is_file():
             parser.error("missing reference decisions")
     validate_policy_arguments(parser, args)
+    if args.score_mixed_batches and (not args.constrain_legal_actions or args.temperature != 0):
+        parser.error("--score-mixed-batches requires --constrain-legal-actions and --temperature 0")
     if args.batch_size < 1:
         parser.error(f"--batch-size must be at least 1, got {args.batch_size}")
     rows = read_eval_rows(args.eval_data)
@@ -221,7 +228,10 @@ def main(argv: list[str] | None = None) -> int:
     args, rows = _parse_args(argv)
     eval_hash = hashlib.sha256(args.eval_data.read_bytes()).hexdigest()
     summary = evaluate_offline_decisions(
-        build_policy(args), rows, batch_size=args.batch_size, decisions_out=args.decisions_out
+        build_policy(args, score_mixed_batches=args.score_mixed_batches),
+        rows,
+        batch_size=args.batch_size,
+        decisions_out=args.decisions_out,
     )
     if args.compare_decisions:
         summary["comparison"] = disagreement_report(
@@ -240,6 +250,8 @@ def main(argv: list[str] | None = None) -> int:
         "temperature": args.temperature,
         "batch_size": args.batch_size,
     }
+    if args.score_mixed_batches:
+        config["score_mixed_batches"] = True
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps({"config": config, **summary}, indent=2) + "\n", encoding="utf-8")

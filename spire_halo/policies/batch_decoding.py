@@ -45,6 +45,7 @@ def generate_replies(
     max_new_tokens: int,
     temperature: float,
     top_p: float,
+    score_tokens: dict[int, dict[int, int]] | None = None,
     prefix_allowed_tokens_fn: Callable[[int, Any], list[int]] | None = None,
 ) -> list[DecodedReply]:
     """Decode the batch in one `generate` call, greedy at temperature 0, from a fresh generation config: no option of
@@ -84,10 +85,25 @@ def generate_replies(
             ],
             dim=1,
         ).tolist()
+        # For eligible rows all legal replies are distinct first tokens. Reuse the
+        # masked greedy scores without changing batch shape or making a second forward.
+        action_scores = {}
+        if score_tokens:
+            if temperature != 0 or prefix_allowed_tokens_fn is None:
+                raise ValueError("Mixed scoring requires constrained greedy decoding")
+            width = max(len(mapping) for mapping in score_tokens.values())
+            ids = [list(mapping.values()) for mapping in score_tokens.values()]
+            device = output.scores[0].device
+            rows = torch.tensor(list(score_tokens), device=device)[:, None]
+            cols = torch.tensor([v + [0] * (width - len(v)) for v in ids], device=device)
+            mask = torch.arange(width, device=device) >= torch.tensor([len(v) for v in ids], device=device)[:, None]
+            logits = output.scores[0][rows, cols].float().masked_fill(mask, float("-inf"))
+            for (index, mapping), scores in zip(score_tokens.items(), logits.log_softmax(-1).tolist(), strict=True):
+                action_scores[index] = dict(zip(mapping, scores[: len(mapping)], strict=True))
     replies = []
-    for row, row_logprobs in zip(generated.tolist(), chosen_logprobs, strict=True):
+    for i, (row, row_logprobs) in enumerate(zip(generated.tolist(), chosen_logprobs, strict=True)):
         length = _trim_after_eos(row, eos_token_ids)
-        replies.append(DecodedReply(tuple(row[:length]), tuple(row_logprobs[:length])))
+        replies.append(DecodedReply(tuple(row[:length]), tuple(row_logprobs[:length]), action_scores.get(i)))
     return replies
 
 

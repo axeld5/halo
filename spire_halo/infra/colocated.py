@@ -7,6 +7,7 @@ from pathlib import Path
 from time import perf_counter
 
 from spire_halo.env.lockstep import Move, play_lockstep
+from spire_halo.env.previous_choice import previous_choice_prompt
 from spire_halo.env.prompts import render_observation_prompt
 from spire_halo.env.run_adapter import SpireRunEnv
 from spire_halo.policies.compact_labels import CompactLabelBackend
@@ -59,7 +60,7 @@ class LocalChooser:
         return {"request": event["request"], "texts": texts}
 
 
-def play(env, backend, seeds, *, width=1, decoder="reference", health_summary=None):
+def play(env, backend, seeds, *, width=1, decoder="reference", health_summary=None, previous_choice=False):
     """Run distinct training games and return terminal info and action sequences in seed order."""
     if (
         not seeds
@@ -71,6 +72,8 @@ def play(env, backend, seeds, *, width=1, decoder="reference", health_summary=No
         raise ValueError("expected width from 1 through 8")
     choose = LocalChooser(backend, decoder=decoder)
     games = {}
+    # Episode indices are unique across slot refills. Keep only the most recent prompt per live game.
+    history = {}
     rounds = 0
     policy_s = 0.0
 
@@ -80,6 +83,11 @@ def play(env, backend, seeds, *, width=1, decoder="reference", health_summary=No
         prompts = [
             render_observation_prompt(e.observation, mode="compact", health_summary=health_summary) for e in live
         ]
+        if previous_choice:
+            for i, episode in enumerate(live):
+                if episode.records:
+                    prompts[i] = previous_choice_prompt(prompts[i], history[episode.index], episode.records[-1])
+                history[episode.index] = prompts[i]
         menus = [[a["id"] for a in e.env.legal_actions()] for e in live]
         start = perf_counter()
         reply = choose({"request": rounds, "prompts": prompts, "legal": menus})
@@ -93,6 +101,7 @@ def play(env, backend, seeds, *, width=1, decoder="reference", health_summary=No
         return moves
 
     def finish(episode, reward, info):
+        history.pop(episode.index, None)
         seed = episode.reset_kwargs["seed"]
         if info["seed"] != seed or info["truncated"] or info["invalid_actions"] or info["stuck"]:
             raise ValueError("incomplete student game")
@@ -108,6 +117,7 @@ def play(env, backend, seeds, *, width=1, decoder="reference", health_summary=No
         "decoder": decoder,
         "width": width,
         "games": [games[s] for s in seeds],
+        **({"previous_choice": True} if previous_choice else {}),
     }
 
 
@@ -118,6 +128,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("seeds", nargs="+")
     parser.add_argument("--compact-labels", action="store_true")
+    parser.add_argument(
+        "--previous-choice", action="store_true", help="Include the previous visible choice on CardSelect"
+    )
     parser.add_argument("--adapter", type=Path)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--decoder", choices=DECODERS, default="reference")
@@ -134,7 +147,9 @@ def main():
     )
     try:
         with SpireRunEnv(auto_single=True) as env:
-            report = play(env, backend, args.seeds, width=args.width, decoder=args.decoder)
+            report = play(
+                env, backend, args.seeds, width=args.width, decoder=args.decoder, previous_choice=args.previous_choice
+            )
         print(json.dumps(report))  # noqa: T201
     finally:
         backend.unload()

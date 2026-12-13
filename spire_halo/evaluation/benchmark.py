@@ -186,7 +186,9 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     return args
 
 
-def build_policy(args: argparse.Namespace) -> LLMActionPolicy | RandomLegalPolicy:
+def build_policy(
+    args: argparse.Namespace, *, score_mixed_batches: bool = False
+) -> LLMActionPolicy | RandomLegalPolicy:
     """Build the policy the command line names."""
     if args.policy == "random":
         return RandomLegalPolicy(args.seed)
@@ -200,6 +202,7 @@ def build_policy(args: argparse.Namespace) -> LLMActionPolicy | RandomLegalPolic
             adapter_path=args.adapter,
             pad_token=args.pad_token,
             constrain_legal_actions=args.constrain_legal_actions,
+            score_mixed_batches=score_mixed_batches,
             mode=args.prompt_mode,
             seed=args.seed,
         )

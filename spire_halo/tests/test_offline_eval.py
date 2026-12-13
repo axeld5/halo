@@ -168,3 +168,21 @@ def test_singleton_cli_pairs_by_identity(tmp_path):
     ref.write_text(ref.read_text() * 2)
     with pytest.raises(ValueError, match="duplicate"):
         main(args)
+
+
+@pytest.mark.parametrize("extra", [[], ["--constrain-legal-actions", "--temperature", "0.5"]])
+def test_score_mixed_batches_offline_requires_constrained_greedy(tmp_path, capsys, extra):
+    with pytest.raises(SystemExit):
+        main(
+            [
+                "--eval-data",
+                str(tmp_path / "unused"),
+                "--policy",
+                "hf",
+                "--model",
+                "unused",
+                "--score-mixed-batches",
+                *extra,
+            ]
+        )
+    assert "--score-mixed-batches requires" in capsys.readouterr().err

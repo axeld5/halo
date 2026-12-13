@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from spire_halo.evaluation import offline_eval
 from spire_halo.evaluation.offline_eval import EVAL_ROW_KEYS
 from spire_halo.policies.hf_backend import HFPolicyBackend
 from spire_halo.policies.hf_chat import encode_prompt, find_continuation_ids
@@ -303,6 +304,57 @@ def test_canary_distills_the_tiny_model_onto_the_teacher_and_scores_it_before_an
         replies.append(backend.generate(_prompt(2), max_new_tokens=4).text)
         backend.unload()
     assert replies[0] != "2" and replies[1] == "2"
+
+
+def test_score_mixed_batches_requires_constrained_canary(tmp_path, capsys):
+    argv = [
+        "--model",
+        "unused",
+        "--train-data",
+        "unused",
+        "--eval-data",
+        "unused",
+        "--out-dir",
+        str(tmp_path),
+        "--score-mixed-batches",
+    ]
+    with pytest.raises(SystemExit):
+        colab_canary._parse_args(argv)
+    assert "--score-mixed-batches requires" in capsys.readouterr().err
+
+
+def test_score_mixed_batches_cli_and_live_evaluation(tiny_model, tmp_path, monkeypatch):
+    rows = [_eval_row(i, [1 / n] * n) for i, n in enumerate((3, 11, 2))]
+    data = _write_jsonl(tmp_path / "eval.jsonl", rows)
+    out = tmp_path / "summary.json"
+    shared = [
+        "--model",
+        str(tiny_model),
+        "--eval-data",
+        str(data),
+        "--constrain-legal-actions",
+        "--score-mixed-batches",
+    ]
+    monkeypatch.setattr(colab_canary, "resolve_device", lambda: "cpu")
+    args, inputs, mode = colab_canary._parse_args(
+        [*shared, "--eval-batch-size", "3", "--train-data", str(tmp_path / "unused"), "--out-dir", str(tmp_path)]
+    )
+    saved = colab_canary._evaluate(args, inputs, mode, "float32")
+    assert saved["scored_decisions"] == 2 and saved["mean_policy_kl"] is None
+    model = transformers.AutoModelForCausalLM.from_pretrained(tiny_model).eval()
+    tokenizer = transformers.AutoTokenizer.from_pretrained(tiny_model)
+    live = colab_canary._live_eval_callback(args, inputs, mode)(model, tokenizer, 1)
+    assert live["scored_decisions"] == 2
+    assert live["mean_policy_kl_scored"] == pytest.approx(saved["mean_policy_kl_scored"], abs=1e-5)
+
+    def load_cpu(self):
+        self._model, self._tokenizer = model, tokenizer
+
+    monkeypatch.setattr(HFPolicyBackend, "load", load_cpu)
+    assert offline_eval.main([*shared, "--policy", "hf", "--batch-size", "3", "--out", str(out)]) == 0
+    report = json.loads(out.read_text())
+    assert report["config"]["score_mixed_batches"] is True
+    assert report["scored_decisions"] == 2 and report["mean_policy_kl"] is None
 
 
 def test_canary_constrained_eval_writes_only_legal_replies(tiny_model, canary_data, tmp_path):

@@ -71,6 +71,11 @@ def _parse_args(argv: list[str] | None) -> tuple[argparse.Namespace, list[dict[s
     parser.add_argument("--torch-dtype", default=_DEFAULTS.torch_dtype, help="auto: bfloat16, float16 on a T4")
     parser.add_argument("--pad-token", help="the pad token for a tokenizer that names none")
     parser.add_argument("--constrain-legal-actions", action="store_true", help="the eval decodes only legal replies")
+    parser.add_argument(
+        "--score-mixed-batches",
+        action="store_true",
+        help="reuse first-token scores for eligible rows in mixed greedy HF evaluation batches",
+    )
     parser.add_argument("--skip-baseline-eval", action="store_true")
     parser.add_argument("--skip-dataset-loss", action="store_true", help="skip full-dataset loss passes at start/end")
     parser.add_argument(
@@ -104,8 +109,16 @@ def _parse_args(argv: list[str] | None) -> tuple[argparse.Namespace, list[dict[s
     parser.add_argument("--legal-mass-weight", type=float, default=1.0)
     parser.add_argument("--bucket-updates", type=int, default=1)
     parser.add_argument("--adaptive-max-rows", type=int, default=0)
+    parser.add_argument(
+        "--retain-activation-slots",
+        type=int,
+        default=0,
+        help="Gemma 4 Halo only. Keep activations at or below this padded token count per microbatch. 0 disables.",
+    )
     parser.add_argument("--sort-within-update", action="store_true")
     args = parser.parse_args(argv)
+    if args.retain_activation_slots and (not args.halo or args.packed_plan or args.retain_activation_slots < 0):
+        parser.error("--retain-activation-slots requires a positive limit and unpacked --halo")
     if args.legal_mass_weight != 1 and not args.halo:
         parser.error("--legal-mass-weight requires --halo")
     if args.sort_within_update and not args.halo:
@@ -126,6 +139,8 @@ def _parse_args(argv: list[str] | None) -> tuple[argparse.Namespace, list[dict[s
             f"need --eval-batch-size >= 1 and --eval-every-steps >= 0, got {args.eval_batch_size}, "
             f"{args.eval_every_steps}"
         )
+    if args.score_mixed_batches and not args.constrain_legal_actions:
+        parser.error("--score-mixed-batches requires --constrain-legal-actions")
     args.metrics_out = args.metrics_out or args.out_dir / METRICS_FILE
     args.lora_targets = tuple(target.strip() for target in args.lora_targets.split(",") if target.strip())
     rows = read_eval_rows(args.eval_data)
@@ -170,6 +185,7 @@ def _evaluate(
         torch_dtype=dtype,
         device_map=resolve_device(),
         constrain_legal_actions=args.constrain_legal_actions,
+        score_mixed_batches=args.score_mixed_batches,
         mode=prompt_mode,
         seed=args.seed,
     )
@@ -194,6 +210,7 @@ def _live_eval_callback(
             model_name_or_path=args.model,
             pad_token=args.pad_token,
             constrain_legal_actions=args.constrain_legal_actions,
+            score_mixed_batches=args.score_mixed_batches,
             mode=prompt_mode,
         )
         return scalar_fields(_score(args, rows, prompt_mode, backend))
@@ -276,6 +293,7 @@ def main(argv: list[str] | None = None) -> int:
         legal_mass_weight=args.legal_mass_weight,
         bucket_updates=args.bucket_updates,
         adaptive_max_rows=args.adaptive_max_rows,
+        retain_activation_slots=args.retain_activation_slots,
         entropy_weight_alpha=args.entropy_weight_alpha,
     )
     wandb = {
@@ -289,12 +307,15 @@ def main(argv: list[str] | None = None) -> int:
             if not args.halo or args.resume or args.skip_baseline_eval:
                 raise ValueError("Evaluation recovery requires a completed Halo export")
             record = json.loads(saved.read_text())
+            if record.get("score_mixed_batches", False) != args.score_mixed_batches:
+                raise ValueError("Saved baseline used a different --score-mixed-batches setting")
             training, before = record["training"], record["baseline"]
             if (
                 {
                     "legal_mass_weight": 1.0,
                     "bucket_updates": 1,
                     "adaptive_max_rows": 0,
+                    "retain_activation_slots": 0,
                     "compact_labels": False,
                     **training["config"],
                 }
@@ -336,6 +357,8 @@ def main(argv: list[str] | None = None) -> int:
                     "validation": sha256_file(args.eval_data),
                     "weights": sha256_file(args.out_dir / "adapter/adapter_model.safetensors"),
                 }
+                if args.score_mixed_batches:
+                    record["score_mixed_batches"] = True
                 pending = saved.with_suffix(".tmp")
                 pending.write_text(json.dumps(record))
                 pending.replace(saved)
@@ -351,6 +374,8 @@ def main(argv: list[str] | None = None) -> int:
         "training": training,
         "metrics": str(args.metrics_out),
     }
+    if args.score_mixed_batches:
+        summary["score_mixed_batches"] = True
     if args.halo:
         summary["sha256"] = {
             "train": sha256_file(args.train_data),

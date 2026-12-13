@@ -1,56 +1,72 @@
 {
-  "device": "NVIDIA B200",
+  "hardware": "H200",
+  "cache": "Pinned base cached. Separate processes download the public evaluation inputs anonymously.",
   "runs": [
     {
       "agreement": {
-        "base": 0.260632183908046,
-        "adapter": 0.6551724137931034
+        "base": 0.25775862068965516,
+        "adapter": 0.7261494252873564
       },
-      "seconds": 99.841498531,
+      "seconds": 67,
       "base": {
-        "hits": 907,
-        "n": 3480,
-        "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+        "decisions": 3480,
+        "top1_teacher_agreement": 0.25775862068965516,
+        "mean_policy_kl": 4.677855505045971,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
       },
       "trained": {
-        "hits": 2280,
-        "n": 3480,
-        "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
-      }
+        "decisions": 3480,
+        "top1_teacher_agreement": 0.7261494252873564,
+        "mean_policy_kl": 0.313375933077854,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
+      },
+      "checkout": "unchanged Halo"
     },
     {
       "agreement": {
-        "base": 0.260632183908046,
-        "adapter": 0.6551724137931034
+        "base": 0.25775862068965516,
+        "adapter": 0.7261494252873564
       },
-      "seconds": 49.563428310000006,
+      "seconds": 60,
       "base": {
-        "hits": 907,
-        "n": 3480,
-        "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+        "decisions": 3480,
+        "top1_teacher_agreement": 0.25775862068965516,
+        "mean_policy_kl": 4.677855505045971,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
       },
       "trained": {
-        "hits": 2280,
-        "n": 3480,
-        "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
-      }
+        "decisions": 3480,
+        "top1_teacher_agreement": 0.7261494252873564,
+        "mean_policy_kl": 0.313375933077854,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
+      },
+      "checkout": "release"
     },
     {
       "agreement": {
-        "base": 0.260632183908046,
-        "adapter": 0.6551724137931034
+        "base": 0.25775862068965516,
+        "adapter": 0.7261494252873564
       },
-      "seconds": 49.24474727799998,
+      "seconds": 61,
       "base": {
-        "hits": 907,
-        "n": 3480,
-        "choices_sha256": "6e96d0b3bd2f78dc7cfbea79e7190c62b6eb46ba3f53d254e0000cd285ec6b91"
+        "decisions": 3480,
+        "top1_teacher_agreement": 0.25775862068965516,
+        "mean_policy_kl": 4.677855505045971,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
       },
       "trained": {
-        "hits": 2280,
-        "n": 3480,
-        "choices_sha256": "14f444c1bf62dc7996a06b4ebc2de87a74538a8563226d3d8d8d698e54f06b25"
-      }
+        "decisions": 3480,
+        "top1_teacher_agreement": 0.7261494252873564,
+        "mean_policy_kl": 0.313375933077854,
+        "illegal_action_rate": 0.0,
+        "parse_success_rate": 1.0
+      },
+      "checkout": "release"
     }
   ]
 }

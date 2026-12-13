@@ -2,6 +2,8 @@
 
 import re
 
+from spire_halo.env.previous_choice import strip_choice
+
 SCOPES = ("rest_v1", "health_v1")
 
 
@@ -81,6 +83,7 @@ def health_text(text: str, scope: str = "health_v1") -> str:
 
 def original_text(text: str) -> str:
     """Normalize derived features out of leakage keys, verifying the arithmetic before stripping it."""
+    text = strip_choice(text)
     state, sep, menu = text.rpartition(MENU)
     if MARKER not in state:
         return text

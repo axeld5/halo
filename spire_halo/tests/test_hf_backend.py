@@ -397,3 +397,43 @@ def test_continuations_without_an_added_token_tokenize_the_whole_prompt():
     prompts = encode_prompts(tokenizer, [[{"role": "user", "content": "abc"}]])
     resolved = resolve_continuation_ids(tokenizer, prompts, [["0", "12"]])
     assert resolved == [[find_continuation_ids(tokenizer, prompts[0], text) for text in ("0", "12")]]
+
+
+def test_score_mixed_batches_restores_order_and_singleton_scores():
+    backend = _backend(constrain_legal_actions=True, mode="compact", score_mixed_batches=True)
+    legal = [[1, 10, 11], [4], [3, 5, 6], [0, 20], [7, 2]]
+    prompts = _prompts(legal, (0, 3, 1, 4, 2))
+    calls = _spy_generate(backend)
+    results = backend.generate_batch(prompts, legal_action_ids_batch=legal)
+    assert len(calls) == 1 and calls[0]["input_ids"].shape[0] == 5
+    assert [r.action_logprobs is not None for r in results] == [False, True, True, False, True]
+    for ids, prompt, row in zip(legal, prompts, results, strict=True):
+        alone = backend.generate(prompt, legal_action_ids=ids)
+        assert (row.token_ids, row.text, row.prompt_tokens) == (alone.token_ids, alone.text, alone.prompt_tokens)
+        assert row.logprobs == pytest.approx(alone.logprobs, abs=1e-4)
+        if alone.action_logprobs is not None:
+            assert row.action_logprobs == pytest.approx(alone.action_logprobs, abs=1e-4)
+            assert set(row.action_logprobs) == set(ids)
+
+
+def test_score_mixed_batches_preserves_sampling_batch_and_draws():
+    backend = _backend(constrain_legal_actions=True, mode="compact")
+    legal = [[0, 1], [1, 10], [4, 5]]
+    prompts = _prompts(legal, (1, 0, 3))
+    options = {"legal_action_ids_batch": legal, "temperature": 0.75, "top_p": 0.95}
+    state = torch.get_rng_state()
+    original = backend.generate_batch(prompts, **options)
+    after = torch.get_rng_state()
+    torch.set_rng_state(state)
+    backend.score_mixed_batches = True
+    calls = _spy_generate(backend)
+    enabled = backend.generate_batch(prompts, **options)
+    assert len(calls) == 1 and calls[0]["input_ids"].shape[0] == 3
+    assert torch.equal(after, torch.get_rng_state())
+    assert [row.token_ids for row in enabled] == [row.token_ids for row in original]
+    assert all(row.action_logprobs is None for row in enabled)
+
+
+def test_score_mixed_batches_requires_constrained_actions():
+    with pytest.raises(ValueError, match="requires constrain_legal_actions"):
+        HFPolicyBackend("unused", score_mixed_batches=True)

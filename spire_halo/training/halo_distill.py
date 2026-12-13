@@ -72,6 +72,7 @@ def checkpoint_options(config):
         key: getattr(config, key)
         for key in (
             "compact_labels",
+            "retain_activation_slots",
             "legal_mass_weight",
             "bucket_updates",
             "adaptive_max_rows",
@@ -86,15 +87,29 @@ def checkpoint_options(config):
 def check_resume_options(resume, config):
     marker = resume / "distill_options.json"
     if marker.exists():
-        if json.loads(marker.read_text()) != checkpoint_options(config):
+        saved = json.loads(marker.read_text())
+        saved.setdefault("retain_activation_slots", 0)
+        if saved != checkpoint_options(config):
             raise ValueError("Checkpoint distillation options differ")
     elif (
         config.compact_labels
+        or config.retain_activation_slots
         or config.legal_mass_weight != 1
         or config.bucket_updates != 1
         or config.adaptive_max_rows
     ):
         raise ValueError("New distillation options require a fresh run or a matching checkpoint")
+
+
+def select_activation_mode(model, slots, limit):
+    """Choose recomputation for large padded microbatches. Called before each forward and backward pair."""
+    if not limit:
+        return
+    if slots > limit:
+        if not model.is_gradient_checkpointing:
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    elif model.is_gradient_checkpointing:
+        model.gradient_checkpointing_disable()
 
 
 def window_terms(batches, weight):
@@ -139,6 +154,8 @@ def train_halo(
     base, parallelism, settings = halo_classes()
     if int(os.environ.get("WORLD_SIZE", "1")) != 1:
         raise ValueError("AlphaDefect loss normalization currently requires one process")
+    if config.retain_activation_slots and (device != "cuda" or model.config.model_type != "gemma4"):
+        raise ValueError("Selective checkpointing has only been tested on CUDA Gemma 4")
     weight = config.action_loss_weight
     if resume:
         check_resume_options(resume, config)
@@ -188,6 +205,8 @@ def train_halo(
         def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
             if return_outputs:
                 raise ValueError("Use the held-out policy evaluator for distillation predictions")
+            if config.retain_activation_slots:
+                select_activation_mode(self.model, inputs["input_ids"].numel(), config.retain_activation_slots)
             sums = batch_loss_sums(
                 model, inputs, action_loss_weight=weight, legal_mass_weight=config.legal_mass_weight
             )

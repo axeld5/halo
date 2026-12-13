@@ -1,6 +1,6 @@
 """`HFPolicyBackend`: a local transformers chat model as a policy backend, batched and with optional legal-reply masking.
 
-A batch is left-padded to its longest prompt and decoded in one `generate` call, or one forward when every legal
+By default a batch is left-padded to its longest prompt and decoded in one `generate` call, or one forward when every legal
 reply is one token, so every row's reply starts at the same index; a PEFT LoRA adapter can be swapped in place.
 """
 
@@ -13,7 +13,12 @@ from typing import Any, Self, get_args
 
 from spire_halo.env.prompts import PromptMode, validate_prompt_mode
 from spire_halo.policies.backends import GenerationResult, Messages, resolve_legal_ids_batch
-from spire_halo.policies.batch_decoding import decode_single_token_replies, find_single_token_replies, generate_replies
+from spire_halo.policies.batch_decoding import (
+    DecodedReply,
+    decode_single_token_replies,
+    find_single_token_replies,
+    generate_replies,
+)
 from spire_halo.policies.hf_chat import EncodedPrompt, encode_prompts, load_hf_chat_model, resolve_continuation_ids
 from spire_halo.policies.parsing import render_action_reply
 
@@ -70,6 +75,7 @@ class HFPolicyBackend:
         device_map: str = "auto",
         chat_template_kwargs: Mapping[str, Any] | None = None,
         constrain_legal_actions: bool = False,
+        score_mixed_batches: bool = False,
         mode: PromptMode | None = None,
         seed: int | None = None,
     ) -> None:
@@ -85,6 +91,9 @@ class HFPolicyBackend:
         self.torch_dtype = torch_dtype
         self.device_map = device_map
         self.chat_template_kwargs = dict(chat_template_kwargs or {})
+        if score_mixed_batches and not constrain_legal_actions:
+            raise ValueError("score_mixed_batches requires constrain_legal_actions")
+        self.score_mixed_batches = score_mixed_batches
         self.constrain_legal_actions = constrain_legal_actions
         self.mode = mode
         self.seed = seed
@@ -193,6 +202,9 @@ class HFPolicyBackend:
         no option from the checkpoint's generation config. Log-probs are those of the distribution sampled from (0 for
         a forced EOS); each reply's `latency_s` is the batch's time over its size.
 
+        With score_mixed_batches, greedy constrained decoding reuses the first generation scores for rows
+        with distinct single-token options. The original batch stays intact.
+
         Raises ValueError on `max_new_tokens` below 1, under `constrain_legal_actions` without a prompt's legal ids, or
         when a reply's tokens are not a continuation of its prompt's (the tokenizer merges across the boundary, so no
         mask is exact). A prompt gets the BOS the tokenizer emits when its template renders none, as Halo's trainer
@@ -209,21 +221,15 @@ class HFPolicyBackend:
         encoded = encode_prompts(tokenizer, messages_batch, self.chat_template_kwargs)
         eos_token_ids = self._eos_token_ids()
         replies_batch = self._legal_reply_ids(encoded, legal_batch, eos_token_ids)
-        input_ids, attention_mask, pad_token_id = self._left_pad(encoded, eos_token_ids)
-        options = {"temperature": temperature, "top_p": top_p}
-        if replies_batch is not None and (tokens_batch := find_single_token_replies(replies_batch)) is not None:
-            eos = tokenizer.eos_token_id if tokenizer.eos_token_id in eos_token_ids else min(eos_token_ids)
-            replies = decode_single_token_replies(
-                self._model, input_ids, attention_mask, tokens_batch, legal_batch, eos_token_id=eos, **options
-            )
-        else:
-            if replies_batch is not None:
-                options["prefix_allowed_tokens_fn"] = _LegalReplyPrefixes(
-                    input_ids.shape[1], replies_batch, eos_token_ids
-                )
-                max_new_tokens = max(len(reply) for replies in replies_batch for reply in replies) + 1
-            options |= {"eos_token_ids": eos_token_ids, "pad_token_id": pad_token_id, "max_new_tokens": max_new_tokens}
-            replies = generate_replies(self._model, input_ids, attention_mask, **options)
+        replies = self._decode_batch(
+            encoded,
+            legal_batch,
+            replies_batch,
+            eos_token_ids,
+            temperature=temperature,
+            top_p=top_p,
+            max_new_tokens=max_new_tokens,
+        )
         latency_s = (time.perf_counter() - start) / len(messages_batch)
         return [
             GenerationResult(
@@ -237,6 +243,42 @@ class HFPolicyBackend:
             )
             for prompt, reply in zip(encoded, replies, strict=True)
         ]
+
+    def _decode_batch(
+        self,
+        encoded: Sequence[EncodedPrompt],
+        legal_batch: Sequence[Sequence[int] | None],
+        replies_batch: list[list[list[int]]] | None,
+        eos_token_ids: set[int],
+        *,
+        temperature: float,
+        top_p: float,
+        max_new_tokens: int,
+    ) -> list[DecodedReply]:
+        tokenizer = self._tokenizer
+        input_ids, attention_mask, pad_token_id = self._left_pad(encoded, eos_token_ids)
+        options = {"temperature": temperature, "top_p": top_p}
+        if replies_batch is not None and (tokens_batch := find_single_token_replies(replies_batch)) is not None:
+            eos = tokenizer.eos_token_id if tokenizer.eos_token_id in eos_token_ids else min(eos_token_ids)
+            replies = decode_single_token_replies(
+                self._model, input_ids, attention_mask, tokens_batch, legal_batch, eos_token_id=eos, **options
+            )
+        else:
+            if replies_batch is not None:
+                if self.score_mixed_batches and temperature == 0:
+                    scores = {}
+                    for i, (choices, legal_ids) in enumerate(zip(replies_batch, legal_batch, strict=True)):
+                        tokens = find_single_token_replies([choices])
+                        if tokens is not None and legal_ids is not None:
+                            scores[i] = dict(zip(legal_ids, tokens[0], strict=True))
+                    options["score_tokens"] = scores
+                options["prefix_allowed_tokens_fn"] = _LegalReplyPrefixes(
+                    input_ids.shape[1], replies_batch, eos_token_ids
+                )
+                max_new_tokens = max(len(reply) for replies in replies_batch for reply in replies) + 1
+            options |= {"eos_token_ids": eos_token_ids, "pad_token_id": pad_token_id, "max_new_tokens": max_new_tokens}
+            replies = generate_replies(self._model, input_ids, attention_mask, **options)
+        return replies
 
     def _eos_token_ids(self) -> set[int]:
         """Halo's `resolve_eos_token_ids` minus its text-config fallback, whose unset class default (Inkling's 2, `#`)
