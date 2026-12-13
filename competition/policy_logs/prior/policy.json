@@ -1,0 +1,417 @@
+{
+  "measure_sha256": "dd6426357cccf7770c7e5e9ca830d6c3b477d85376ea04a4e99df0a468f8ab18",
+  "runs": [
+    {
+      "side": "base",
+      "source": "2b58651ed15061b7bad06db64752af5fe7db69665efa0520f491e08ffe7a78f3",
+      "gpu": "NVIDIA H200",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
+      "student": [
+        "openai/gpt-oss-20b",
+        "6cee5e81ee83917806bbde320786a8fb61efebee"
+      ],
+      "teacher": [
+        "axel-darmouni/ascension-gptoss-kl512",
+        "e566d2a7b7e994b5d6a6c8ce108a50e5993afa56"
+      ],
+      "seed": 42,
+      "length": 2048,
+      "batch": 1,
+      "rows": "fdfeee10d57f2049a9c10473e6ef37c63be84cf3d713ba8e6ea3275b2b563743",
+      "initial": "55a0a4561c1b1487ae82e922960ecd0feb5de6591bffdff667f6231c543970ee",
+      "final": "73282ab64471395d021641edd34201dc208f56a01abee961155424573d7e0f48",
+      "warmup": {
+        "seconds": 1.2040918739999142,
+        "peak_bytes": 113797745664,
+        "loss": 2.1626951694488525,
+        "grad_norm": 57.95861053466797,
+        "gradients": "8e2f71a760b2c405d6cf4af1c93e2ef684bbf80e84c696129e8c69f977fbbd3a"
+      },
+      "steps": [
+        {
+          "seconds": 0.6527285469999242,
+          "peak_bytes": 113881159168,
+          "loss": 1.0072957277297974,
+          "grad_norm": 33.5987434387207,
+          "gradients": "92776208a3f52166ad8018de21c751832a6ed0ce1ea3cc708bf482d68bd6faae"
+        },
+        {
+          "seconds": 0.6527872050000951,
+          "peak_bytes": 113880792064,
+          "loss": 1.132538080215454,
+          "grad_norm": 36.79254913330078,
+          "gradients": "9a36d6fddea6305d32832f23af9ecaf2d83ac20cdffb9192b2066b271e412b6c"
+        },
+        {
+          "seconds": 0.652228285999854,
+          "peak_bytes": 113880793088,
+          "loss": 1.0107083320617676,
+          "grad_norm": 29.595104217529297,
+          "gradients": "795d7fa8cc351ee1ce7ad7b6bdf48240e46b59ac6b8159003d80e3a2ff0e42eb"
+        },
+        {
+          "seconds": 0.6526144690001274,
+          "peak_bytes": 113880794112,
+          "loss": 0.787551760673523,
+          "grad_norm": 17.037490844726562,
+          "gradients": "6afa89b98b43609e255fc88a68540ce2c0226fca36a5cd72a263ecb8d01468d1"
+        },
+        {
+          "seconds": 0.6521644590000051,
+          "peak_bytes": 113880795136,
+          "loss": 0.6211135387420654,
+          "grad_norm": 9.158062934875488,
+          "gradients": "a32cb3a31bf2ae63eb71ac1e2ae9bcdd6551a5dd29181fb96cd953c8c68bc69d"
+        }
+      ],
+      "seconds": 0.6525045932000012,
+      "peak_bytes": 113881159168,
+      "launch_seconds": 25.333503000999826
+    },
+    {
+      "side": "head",
+      "source": "9eb21b08a9a493565e3da81e5be24c82b496731a20a9fcf0d96746dc20cc95f6",
+      "gpu": "NVIDIA H200",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
+      "student": [
+        "openai/gpt-oss-20b",
+        "6cee5e81ee83917806bbde320786a8fb61efebee"
+      ],
+      "teacher": [
+        "axel-darmouni/ascension-gptoss-kl512",
+        "e566d2a7b7e994b5d6a6c8ce108a50e5993afa56"
+      ],
+      "seed": 42,
+      "length": 2048,
+      "batch": 1,
+      "rows": "fdfeee10d57f2049a9c10473e6ef37c63be84cf3d713ba8e6ea3275b2b563743",
+      "initial": "55a0a4561c1b1487ae82e922960ecd0feb5de6591bffdff667f6231c543970ee",
+      "final": "73282ab64471395d021641edd34201dc208f56a01abee961155424573d7e0f48",
+      "warmup": {
+        "seconds": 1.1521340319998217,
+        "peak_bytes": 111325253632,
+        "loss": 2.1626951694488525,
+        "grad_norm": 57.95861053466797,
+        "gradients": "8e2f71a760b2c405d6cf4af1c93e2ef684bbf80e84c696129e8c69f977fbbd3a"
+      },
+      "steps": [
+        {
+          "seconds": 0.600054124000053,
+          "peak_bytes": 111407142912,
+          "loss": 1.0072957277297974,
+          "grad_norm": 33.5987434387207,
+          "gradients": "92776208a3f52166ad8018de21c751832a6ed0ce1ea3cc708bf482d68bd6faae"
+        },
+        {
+          "seconds": 0.6006448730001921,
+          "peak_bytes": 111407143936,
+          "loss": 1.132538080215454,
+          "grad_norm": 36.79254913330078,
+          "gradients": "9a36d6fddea6305d32832f23af9ecaf2d83ac20cdffb9192b2066b271e412b6c"
+        },
+        {
+          "seconds": 0.6001379029999043,
+          "peak_bytes": 111407144960,
+          "loss": 1.0107083320617676,
+          "grad_norm": 29.595104217529297,
+          "gradients": "795d7fa8cc351ee1ce7ad7b6bdf48240e46b59ac6b8159003d80e3a2ff0e42eb"
+        },
+        {
+          "seconds": 0.6002439660001073,
+          "peak_bytes": 111407145984,
+          "loss": 0.787551760673523,
+          "grad_norm": 17.037490844726562,
+          "gradients": "6afa89b98b43609e255fc88a68540ce2c0226fca36a5cd72a263ecb8d01468d1"
+        },
+        {
+          "seconds": 0.5998743410000316,
+          "peak_bytes": 111407147008,
+          "loss": 0.6211135387420654,
+          "grad_norm": 9.158062934875488,
+          "gradients": "a32cb3a31bf2ae63eb71ac1e2ae9bcdd6551a5dd29181fb96cd953c8c68bc69d"
+        }
+      ],
+      "seconds": 0.6001910414000576,
+      "peak_bytes": 111407147008,
+      "launch_seconds": 25.23377861400013
+    },
+    {
+      "side": "head",
+      "source": "9eb21b08a9a493565e3da81e5be24c82b496731a20a9fcf0d96746dc20cc95f6",
+      "gpu": "NVIDIA H200",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
+      "student": [
+        "openai/gpt-oss-20b",
+        "6cee5e81ee83917806bbde320786a8fb61efebee"
+      ],
+      "teacher": [
+        "axel-darmouni/ascension-gptoss-kl512",
+        "e566d2a7b7e994b5d6a6c8ce108a50e5993afa56"
+      ],
+      "seed": 42,
+      "length": 2048,
+      "batch": 1,
+      "rows": "fdfeee10d57f2049a9c10473e6ef37c63be84cf3d713ba8e6ea3275b2b563743",
+      "initial": "55a0a4561c1b1487ae82e922960ecd0feb5de6591bffdff667f6231c543970ee",
+      "final": "73282ab64471395d021641edd34201dc208f56a01abee961155424573d7e0f48",
+      "warmup": {
+        "seconds": 1.1564944429999287,
+        "peak_bytes": 111322624000,
+        "loss": 2.1626951694488525,
+        "grad_norm": 57.95861053466797,
+        "gradients": "8e2f71a760b2c405d6cf4af1c93e2ef684bbf80e84c696129e8c69f977fbbd3a"
+      },
+      "steps": [
+        {
+          "seconds": 0.600677929000085,
+          "peak_bytes": 111405692928,
+          "loss": 1.0072957277297974,
+          "grad_norm": 33.5987434387207,
+          "gradients": "92776208a3f52166ad8018de21c751832a6ed0ce1ea3cc708bf482d68bd6faae"
+        },
+        {
+          "seconds": 0.6006376210000326,
+          "peak_bytes": 111405693952,
+          "loss": 1.132538080215454,
+          "grad_norm": 36.79254913330078,
+          "gradients": "9a36d6fddea6305d32832f23af9ecaf2d83ac20cdffb9192b2066b271e412b6c"
+        },
+        {
+          "seconds": 0.6007367240001713,
+          "peak_bytes": 111405694976,
+          "loss": 1.0107083320617676,
+          "grad_norm": 29.595104217529297,
+          "gradients": "795d7fa8cc351ee1ce7ad7b6bdf48240e46b59ac6b8159003d80e3a2ff0e42eb"
+        },
+        {
+          "seconds": 0.600051927000095,
+          "peak_bytes": 111405696000,
+          "loss": 0.787551760673523,
+          "grad_norm": 17.037490844726562,
+          "gradients": "6afa89b98b43609e255fc88a68540ce2c0226fca36a5cd72a263ecb8d01468d1"
+        },
+        {
+          "seconds": 0.5997907649998524,
+          "peak_bytes": 111405697024,
+          "loss": 0.6211135387420654,
+          "grad_norm": 9.158062934875488,
+          "gradients": "a32cb3a31bf2ae63eb71ac1e2ae9bcdd6551a5dd29181fb96cd953c8c68bc69d"
+        }
+      ],
+      "seconds": 0.6003789932000473,
+      "peak_bytes": 111405697024,
+      "launch_seconds": 25.12395953700002
+    },
+    {
+      "side": "base",
+      "source": "2b58651ed15061b7bad06db64752af5fe7db69665efa0520f491e08ffe7a78f3",
+      "gpu": "NVIDIA H200",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
+      "student": [
+        "openai/gpt-oss-20b",
+        "6cee5e81ee83917806bbde320786a8fb61efebee"
+      ],
+      "teacher": [
+        "axel-darmouni/ascension-gptoss-kl512",
+        "e566d2a7b7e994b5d6a6c8ce108a50e5993afa56"
+      ],
+      "seed": 42,
+      "length": 2048,
+      "batch": 1,
+      "rows": "fdfeee10d57f2049a9c10473e6ef37c63be84cf3d713ba8e6ea3275b2b563743",
+      "initial": "55a0a4561c1b1487ae82e922960ecd0feb5de6591bffdff667f6231c543970ee",
+      "final": "73282ab64471395d021641edd34201dc208f56a01abee961155424573d7e0f48",
+      "warmup": {
+        "seconds": 1.1914959289999842,
+        "peak_bytes": 113799421440,
+        "loss": 2.1626951694488525,
+        "grad_norm": 57.95861053466797,
+        "gradients": "8e2f71a760b2c405d6cf4af1c93e2ef684bbf80e84c696129e8c69f977fbbd3a"
+      },
+      "steps": [
+        {
+          "seconds": 0.6533573540000361,
+          "peak_bytes": 113885366272,
+          "loss": 1.0072957277297974,
+          "grad_norm": 33.5987434387207,
+          "gradients": "92776208a3f52166ad8018de21c751832a6ed0ce1ea3cc708bf482d68bd6faae"
+        },
+        {
+          "seconds": 0.6530067829999098,
+          "peak_bytes": 113885367296,
+          "loss": 1.132538080215454,
+          "grad_norm": 36.79254913330078,
+          "gradients": "9a36d6fddea6305d32832f23af9ecaf2d83ac20cdffb9192b2066b271e412b6c"
+        },
+        {
+          "seconds": 0.652944787000024,
+          "peak_bytes": 113885368320,
+          "loss": 1.0107083320617676,
+          "grad_norm": 29.595104217529297,
+          "gradients": "795d7fa8cc351ee1ce7ad7b6bdf48240e46b59ac6b8159003d80e3a2ff0e42eb"
+        },
+        {
+          "seconds": 0.6530059219999202,
+          "peak_bytes": 113885369344,
+          "loss": 0.787551760673523,
+          "grad_norm": 17.037490844726562,
+          "gradients": "6afa89b98b43609e255fc88a68540ce2c0226fca36a5cd72a263ecb8d01468d1"
+        },
+        {
+          "seconds": 0.6525136799998563,
+          "peak_bytes": 113885370368,
+          "loss": 0.6211135387420654,
+          "grad_norm": 9.158062934875488,
+          "gradients": "a32cb3a31bf2ae63eb71ac1e2ae9bcdd6551a5dd29181fb96cd953c8c68bc69d"
+        }
+      ],
+      "seconds": 0.6529657051999493,
+      "peak_bytes": 113885370368,
+      "launch_seconds": 25.151637662000212
+    },
+    {
+      "side": "base",
+      "source": "2b58651ed15061b7bad06db64752af5fe7db69665efa0520f491e08ffe7a78f3",
+      "gpu": "NVIDIA H200",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
+      "student": [
+        "openai/gpt-oss-20b",
+        "6cee5e81ee83917806bbde320786a8fb61efebee"
+      ],
+      "teacher": [
+        "axel-darmouni/ascension-gptoss-kl512",
+        "e566d2a7b7e994b5d6a6c8ce108a50e5993afa56"
+      ],
+      "seed": 42,
+      "length": 2048,
+      "batch": 1,
+      "rows": "fdfeee10d57f2049a9c10473e6ef37c63be84cf3d713ba8e6ea3275b2b563743",
+      "initial": "55a0a4561c1b1487ae82e922960ecd0feb5de6591bffdff667f6231c543970ee",
+      "final": "73282ab64471395d021641edd34201dc208f56a01abee961155424573d7e0f48",
+      "warmup": {
+        "seconds": 1.164613111000108,
+        "peak_bytes": 113804557824,
+        "loss": 2.1626951694488525,
+        "grad_norm": 57.95861053466797,
+        "gradients": "8e2f71a760b2c405d6cf4af1c93e2ef684bbf80e84c696129e8c69f977fbbd3a"
+      },
+      "steps": [
+        {
+          "seconds": 0.6509850400000232,
+          "peak_bytes": 113886905856,
+          "loss": 1.0072957277297974,
+          "grad_norm": 33.5987434387207,
+          "gradients": "92776208a3f52166ad8018de21c751832a6ed0ce1ea3cc708bf482d68bd6faae"
+        },
+        {
+          "seconds": 0.6513565200000357,
+          "peak_bytes": 113887587328,
+          "loss": 1.132538080215454,
+          "grad_norm": 36.79254913330078,
+          "gradients": "9a36d6fddea6305d32832f23af9ecaf2d83ac20cdffb9192b2066b271e412b6c"
+        },
+        {
+          "seconds": 0.650789487999873,
+          "peak_bytes": 113887588352,
+          "loss": 1.0107083320617676,
+          "grad_norm": 29.595104217529297,
+          "gradients": "795d7fa8cc351ee1ce7ad7b6bdf48240e46b59ac6b8159003d80e3a2ff0e42eb"
+        },
+        {
+          "seconds": 0.6507538829998794,
+          "peak_bytes": 113887589376,
+          "loss": 0.787551760673523,
+          "grad_norm": 17.037490844726562,
+          "gradients": "6afa89b98b43609e255fc88a68540ce2c0226fca36a5cd72a263ecb8d01468d1"
+        },
+        {
+          "seconds": 0.6509826799999701,
+          "peak_bytes": 113887590400,
+          "loss": 0.6211135387420654,
+          "grad_norm": 9.158062934875488,
+          "gradients": "a32cb3a31bf2ae63eb71ac1e2ae9bcdd6551a5dd29181fb96cd953c8c68bc69d"
+        }
+      ],
+      "seconds": 0.6509735221999563,
+      "peak_bytes": 113887590400,
+      "launch_seconds": 25.279168421000122
+    },
+    {
+      "side": "head",
+      "source": "9eb21b08a9a493565e3da81e5be24c82b496731a20a9fcf0d96746dc20cc95f6",
+      "gpu": "NVIDIA H200",
+      "uuid": "sha256:5047b573cb61aa0fce592de12b263ce83e9dc6ffbe73c14b8656970c743fae8f",
+      "student": [
+        "openai/gpt-oss-20b",
+        "6cee5e81ee83917806bbde320786a8fb61efebee"
+      ],
+      "teacher": [
+        "axel-darmouni/ascension-gptoss-kl512",
+        "e566d2a7b7e994b5d6a6c8ce108a50e5993afa56"
+      ],
+      "seed": 42,
+      "length": 2048,
+      "batch": 1,
+      "rows": "fdfeee10d57f2049a9c10473e6ef37c63be84cf3d713ba8e6ea3275b2b563743",
+      "initial": "55a0a4561c1b1487ae82e922960ecd0feb5de6591bffdff667f6231c543970ee",
+      "final": "73282ab64471395d021641edd34201dc208f56a01abee961155424573d7e0f48",
+      "warmup": {
+        "seconds": 1.210949860000028,
+        "peak_bytes": 111327133696,
+        "loss": 2.1626951694488525,
+        "grad_norm": 57.95861053466797,
+        "gradients": "8e2f71a760b2c405d6cf4af1c93e2ef684bbf80e84c696129e8c69f977fbbd3a"
+      },
+      "steps": [
+        {
+          "seconds": 0.5988087639998412,
+          "peak_bytes": 111408572416,
+          "loss": 1.0072957277297974,
+          "grad_norm": 33.5987434387207,
+          "gradients": "92776208a3f52166ad8018de21c751832a6ed0ce1ea3cc708bf482d68bd6faae"
+        },
+        {
+          "seconds": 0.5991234459997941,
+          "peak_bytes": 111408573440,
+          "loss": 1.132538080215454,
+          "grad_norm": 36.79254913330078,
+          "gradients": "9a36d6fddea6305d32832f23af9ecaf2d83ac20cdffb9192b2066b271e412b6c"
+        },
+        {
+          "seconds": 0.5988758329999655,
+          "peak_bytes": 111408574464,
+          "loss": 1.0107083320617676,
+          "grad_norm": 29.595104217529297,
+          "gradients": "795d7fa8cc351ee1ce7ad7b6bdf48240e46b59ac6b8159003d80e3a2ff0e42eb"
+        },
+        {
+          "seconds": 0.5985845199998039,
+          "peak_bytes": 111408575488,
+          "loss": 0.787551760673523,
+          "grad_norm": 17.037490844726562,
+          "gradients": "6afa89b98b43609e255fc88a68540ce2c0226fca36a5cd72a263ecb8d01468d1"
+        },
+        {
+          "seconds": 0.5982600070001354,
+          "peak_bytes": 111408576512,
+          "loss": 0.6211135387420654,
+          "grad_norm": 9.158062934875488,
+          "gradients": "a32cb3a31bf2ae63eb71ac1e2ae9bcdd6551a5dd29181fb96cd953c8c68bc69d"
+        }
+      ],
+      "seconds": 0.598730513999908,
+      "peak_bytes": 111408576512,
+      "launch_seconds": 25.095032320999962
+    }
+  ],
+  "medians": {
+    "base": {
+      "seconds": 0.6525045932000012,
+      "peak_bytes": 113885370368
+    },
+    "head": {
+      "seconds": 0.6001910414000576,
+      "peak_bytes": 111407147008
+    }
+  }
+}

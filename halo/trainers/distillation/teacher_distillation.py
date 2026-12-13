@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import torch
 import torch.nn as nn
 from datasets import Dataset, IterableDataset
+from peft import LoraConfig, PeftModel
 from transformers import (
     DataCollator,
     PreTrainedModel,
@@ -117,6 +118,34 @@ def reject_lowp_teacher(teacher_model: nn.Module) -> None:
             f"student only, so the teacher must compute in its load dtype. Load it through "
             f"load_frozen_auxiliary_model, which applies no lowp_precision."
         )
+
+
+def _share_frozen_experts(student: nn.Module, teacher: nn.Module) -> int:
+    """Coalesce equal BF16 expert banks after placement. Keep independent Parameter objects and routers."""
+    sources = dict(student.named_modules())
+    shared = 0
+    for name, target in teacher.named_modules():
+        if not name.endswith(".mlp.experts"):
+            continue
+        source = sources.get(name)
+        if type(source) is not type(target):
+            continue
+        for key in ("gate_up_proj", "down_proj"):
+            left = getattr(source, key, None)
+            right = getattr(target, key, None)
+            if type(left) is not nn.Parameter or type(right) is not nn.Parameter:
+                continue
+            if left.requires_grad or right.requires_grad or left.grad is not None or right.grad is not None:
+                continue
+            if left.ndim != 3 or left.shape != right.shape or left.device != right.device or left.is_meta:
+                continue
+            if left.dtype != torch.bfloat16 or right.dtype != left.dtype or left.stride() != right.stride():
+                continue
+            # Integer views distinguish signed zeros and avoid allocating a comparison tensor for the bank.
+            if left.data_ptr() != right.data_ptr() and torch.equal(left.view(torch.int16), right.view(torch.int16)):
+                setattr(target, key, nn.Parameter(left.detach(), requires_grad=False))
+                shared += left.nbytes
+    return shared
 
 
 class DistributedTeacherDistillationTrainer(
@@ -243,6 +272,18 @@ class DistributedTeacherDistillationTrainer(
             reject_topk_covering_vocab(self.args.distill_topk, self._vocab_width, self.model)
         if self.args.use_chunked_distillation_loss:
             self._reject_unchunkable_loss()
+        if (
+            isinstance(peft_config, LoraConfig)
+            and isinstance(self.model, PeftModel)
+            and isinstance(self.teacher_model, PeftModel)
+            and self.model.config.model_type in {"gpt_oss", "inkling2_loop"}
+            and self.model.config.model_type == self.teacher_model.config.model_type
+            and self.accelerator.num_processes == 1
+            and not self.is_deepspeed_enabled
+            and not self.is_fsdp_enabled
+        ):
+            shared = _share_frozen_experts(self.model.get_base_model(), self.teacher_model.get_base_model())
+            logger.info(f"Frozen expert storage shared between LoRA student and teacher: {shared} bytes")
         self._warn_if_full_logits_large()
         if is_global_main_process():
             logger.info(f"Teacher model moved to {device} and set to eval mode")
