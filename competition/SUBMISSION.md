@@ -1,10 +1,20 @@
-# Ascension | Qwen/Qwen3-0.6B
+# Ascension | Qwen/Qwen3-4B
 
-Private inference study for `ft-hf` · Team lead: @axeld5
+`ft-hf` · Team lead: @axeld5 · Public branch [`submission/ft-hf`](https://github.com/axeld5/halo/tree/submission/ft-hf)
 
-We test projecting only the legal action rows of the Qwen3 output head. Constrained evaluation and training share the same non-thinking prompt. See [the comparison procedure](ascension/QWEN_INFERENCE.md). Compare the candidate and reference on the same ordered batches before using a faster path in transfer experiments.
+We used Halo to train a LoRA against AlphaDefect’s distribution over legal Ironclad actions. Each prompt contains an observation and a numbered menu. Restricting the objective to legal replies lets the model learn which alternatives the specialist considers plausible.
 
-This branch has no public submission, verified score or reproduction command yet. The inherited Gemma experiments in `competition/ascension` describe the separate Gemma release. Shared code builds on Halo, Qwen/Qwen3-0.6B, AlphaDefect and Mega Crit’s game.
+**Top-1 teacher agreement rose from 0.28125 to 0.36328125** on 256 development decisions from eight game roots. Three deterministic paired evaluations used one H200, BF16 and batch size one. Training used one Hyperbolic H200. The small-menu panel informed development and cannot establish win rates or generalization to fresh games.
+
+Run from the checkout root in the public Halo image.
+
+```bash
+python -m competition.transfer.run eval
+```
+
+[Recipe and training](transfer/README.md) · [Data reconstruction](transfer/DATA.md) · [Measurements](transfer/results.json) · [Writeup](https://huggingface.co/spaces/axel-darmouni/ascension-transfer)
+
+We used Qwen/Qwen3-4B, Halo, AlphaDefect, Gemma student trajectories and observations from Mega Crit's Slay the Spire 2. The manifest lists versions and credits. The engine is required to collect fresh positions.
 
 ## Acknowledgment
 
